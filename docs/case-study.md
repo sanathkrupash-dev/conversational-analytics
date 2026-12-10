@@ -95,8 +95,14 @@ What moved the score:
   model to treat a per-deal fact as a pre-summed total. Fixing the description fixed the answer.
   The eval caught a bug in my code, not the model's.
 
-> 📸 **Screenshot to add:** the tuned eval report (29/29), saved as `images/eval-report.png`.
-> Replace this note with `![Eval report, tuned prompt](images/eval-report.png)`.
+| Baseline: 26/29 | Tuned, before the fix: 28/29 |
+|---|---|
+| ![Eval report, baseline OSI-only prompt, 26 of 29](images/eval-report-baseline.png) | ![Eval report, tuned prompt, 28 of 29](images/eval-report.png) |
+
+In the baseline, the "last quarter" question returns an empty result (the model looked for the
+real current quarter) and the stale-deals question counts every deal. In the tuned run both pass,
+and the remaining failure shows the model explaining that the data "only provides total
+days_to_close summed over all closed deals": the symptom of the prompt-builder bug.
 
 A caution I'd give anyone reading 100%: 29 questions is a small set, and I tuned against it. The
 next step is a held-out slice I never look at while tuning.
@@ -108,18 +114,16 @@ All of this ran on my own Snowflake trial (no card) and Slack workspace:
 - `dbt build` on Snowflake: **89/89** models, seeds and tests pass, including `SV_SALES`.
 - `sf-check`: **44/44**. Both semantic views exist; every one of the 18 metrics, queried through
   each view, matches the marts; both query forms work; the bot's role can't write.
-- **The Slack bot answers.** Asked for Q4 2017 revenue by region, it replied with the table (West
-  **$989,861**) and the SQL.
+- **The Slack bot answers.** Asked "which region had the most revenue last quarter?", it read
+  "last quarter" as Q4 2017 and replied with the table (West **$989,861**) and the SQL.
 - **Call-note search answers "Why are we losing deals to Rivalis?"** with a summary citing the
   notes it used. (The notes are synthetic and templated, so the themes are realistic in shape but
   repetitive; the point is the retrieval and citation flow.)
 
-> 📸 **Screenshot to add:** the Slack bot's Q4 2017 revenue answer with SQL, saved as
-> `images/slack-answer.png`. Replace this note with
-> `![Slack bot answering Q4 2017 revenue by region](images/slack-answer.png)`.
-
-> 📸 **Screenshot to add (optional):** the Rivalis answer with cited notes, saved as
-> `images/slack-why-answer.png`.
+<p align="center">
+  <img src="images/slack-answer.png" width="480"
+       alt="The sales-analyst Slack bot answering which region had the most revenue last quarter, with the SQL that ran">
+</p>
 
 ## What I learned
 

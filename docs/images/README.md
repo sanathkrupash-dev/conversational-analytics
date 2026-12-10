@@ -1,12 +1,11 @@
 # Screenshots
 
-Add these, then swap the "Screenshot to add" notes in the [README](../../README.md) and
-[case study](../case-study.md) for the image links given there.
-
-| File | What to capture |
+| File | Shows |
 |---|---|
-| `slack-answer.png` | The Slack bot answering "What was Q4 2017 revenue by region?", with the result table and the SQL visible |
-| `eval-report.png` | The tuned eval report showing 29/29 (open the newest file in `evals/reports/`, or the terminal output of `make evals-llm PROFILE=tuned`) |
-| `slack-why-answer.png` | Optional: the bot answering "Why are we losing deals to Rivalis?" with cited note ids |
+| `slack-answer.png` | The Slack bot answering "which region had the most revenue last quarter?" with the result and the SQL |
+| `eval-report-baseline.png` | Eval run with the OSI-only prompt: 26/29 |
+| `eval-report.png` | Eval run with the tuned prompt: 28/29 (29/29 after the prompt-builder fix) |
 
-Tips: crop to the message, hide your workspace name if you like, and keep each image under 1 MB.
+Screenshots are cropped to the content: no local paths, usernames or account identifiers.
+Optional extra: `slack-why-answer.png`, the bot answering "Why are we losing deals to Rivalis?"
+with cited note ids.
