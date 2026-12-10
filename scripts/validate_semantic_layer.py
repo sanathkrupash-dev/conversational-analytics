@@ -9,6 +9,8 @@
 3. Snowflake semantic view (dbt/models/semantic/sv_sales.sql) defines the same metric names
    as the Ossie document, so the two publishing paths stay in sync.
 4. Verified queries in the semantic view do not repeat eval questions (no answer leakage).
+5. After prepare_ossie_for_snowflake.py, every metric formula references declared Ossie fields
+   (Snowflake's loader rejects the rest as "derived" metrics).
 
 Usage: python scripts/validate_semantic_layer.py   (after `make build`)
 """
@@ -25,6 +27,7 @@ import duckdb
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 OSI = ROOT / "dbt" / "target" / "osi_document.json"
 SV = ROOT / "dbt" / "models" / "semantic" / "sv_sales.sql"
 GOLDEN = ROOT / "evals" / "golden_questions.yml"
@@ -116,6 +119,12 @@ def main():
     for vq in re.findall(r"QUESTION '([^']+)'", sv):
         overlap = max(len(words(vq) & words(g)) / len(words(vq) | words(g)) for g in golden)
         check(overlap < 0.6, f"verified query '{vq}' is not an eval question (max word overlap {overlap:.0%})")
+
+    print("5. Ossie document is loadable by Snowflake (metrics reference declared fields)")
+    from prepare_ossie_for_snowflake import metrics_on_fields, unresolved_refs
+
+    bad = unresolved_refs(metrics_on_fields(doc))
+    check(not bad, f"every metric formula uses declared fields {bad or ''}".rstrip())
 
     print()
     if errors:

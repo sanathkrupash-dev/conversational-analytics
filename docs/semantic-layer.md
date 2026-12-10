@@ -79,6 +79,15 @@ These came from inspecting `target/osi_document.json` and Snowflake's
   dimensions instead.
 - **Name entities after their key column**, keep metric filters off joined tables, and avoid
   cumulative metrics: Snowflake's loader rejects the rest (per the quickstart).
+- **Metric formulas must reference declared fields, not raw columns** (found on the trial with
+  `make sf-diagnose`). Ossie metrics sit at model level, so Snowflake's loader attaches a metric
+  to a table only when its formula names a field of that dataset. dbt writes
+  `SUM(leads.converted_flag)`, but the declared field is the measure `converted_lead_count`
+  (expression `converted_flag`), so the loader made it a "derived" metric and failed with
+  *Unsupported expression in the definition of derived metric*. Only the `COUNT`-style metrics on
+  `opportunity_id` and `lead_id` (real fields) loaded.
+  [`prepare_ossie_for_snowflake.py`](../scripts/prepare_ossie_for_snowflake.py) rewrites the
+  formulas to `SUM(leads.converted_lead_count)` before publishing; same numbers, and it loads.
 - **Snowflake accepts Ossie spec 0.1.1**, which is what dbt-core 1.12 writes. Converters
   built from `apache/ossie` main emit a newer draft that Snowflake rejects.
 
@@ -91,6 +100,9 @@ on DuckDB, with no Snowflake account:
 2. Every Ossie metric expression is computed on DuckDB and matched with the same number from the reporting marts.
 3. `sv_sales.sql` and the Ossie document define the same metrics.
 4. Verified queries don't repeat eval questions.
+5. After the Snowflake rewrite, every metric formula references declared fields.
 
-**Not yet tested:** the Snowflake DDL in `sv_sales.sql` and the publish macro need a
-Snowflake account. They follow Snowflake's docs and quickstart and will be run first thing in step 3.
+**On Snowflake** (`make sf-check`, after `make sf-build sf-publish`): both views exist, every
+metric queried through each view equals the marts, a grouped query works in both the
+`SEMANTIC_VIEW()` and standard SQL forms, and the bot's `ANALYST` role is read-only. `SV_SALES`
+passed all of these on the trial on 2026-12-10.

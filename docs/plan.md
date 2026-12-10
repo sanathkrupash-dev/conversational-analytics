@@ -42,7 +42,7 @@ To do with your accounts ([setup-accounts.md](setup-accounts.md)):
 - [ ] Groq free API key in `.env`; try `make ask Q="What is our win rate by region?"`
 - [x] Start the Snowflake trial (no card) and run `snowflake/01_setup.sql` (2026-12-10)
 - [x] `make sf-build`: all 89 steps pass on Snowflake, including `SV_SALES` from `sv_sales.sql` (2026-12-10)
-- [ ] `make sf-publish`: publish `SV_SALES_OSSIE` from the Ossie document. First try failed: Snowflake's loader read metric `converted_leads` as a *derived* metric (Ossie metrics have no table, so the loader has to infer one). `make sf-diagnose` tests which rewrite it accepts
+- [ ] `make sf-publish`: publish `SV_SALES_OSSIE` from the Ossie document. First try failed: Snowflake's loader only attaches a metric to a table when its formula references declared Ossie fields, and treated the rest as *derived* metrics. `make sf-diagnose` showed that rewriting formulas onto field names loads; `sf-publish` now does that first ([semantic-layer.md](semantic-layer.md))
 - [ ] **First test what step 2 couldn't:** `make sf-check` (both semantic views exist, every metric matches the marts, standard SQL form works, ANALYST is read-only) and `make sf-evals-golden`; fix what Snowflake rejects
 - [ ] Evals on the free LLM: `make evals-llm PROFILE=ossie`, then `PROFILE=tuned`; improve `sv_sales.sql` from the failures (synonyms, rules, verified queries) and re-run
 - [ ] Same evals with `TARGET=snowflake`

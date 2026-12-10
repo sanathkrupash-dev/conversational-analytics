@@ -12,7 +12,8 @@ throwaway view, and prints which ones load. Then it drops the throwaway views.
   Variants tried (whole document):
     original        the document exactly as dbt wrote it
     field_names     metric formulas use the dataset's field names (leads.converted_lead_count)
-                    instead of raw columns (leads.converted_flag)
+                    instead of raw columns (leads.converted_flag). This is the one that loaded
+                    on 2026-12-10; scripts/prepare_ossie_for_snowflake.py now does it for publish.
     no_collisions   metrics named like a dataset ("leads", "opportunities") renamed, so
                     "leads.x" can't be read as a metric reference
     both            field_names + no_collisions

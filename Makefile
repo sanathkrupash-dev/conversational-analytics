@@ -57,6 +57,7 @@ sf-build:         ## dbt build on the Snowflake trial (also builds SV_SALES)
 	$(ENV) $(DBT) deps --profiles-dir . && ../$(BIN)/dbt build --target snowflake --profiles-dir .
 
 sf-publish:       ## publish SV_SALES_OSSIE from the Ossie document dbt wrote
+	$(BIN)/python scripts/prepare_ossie_for_snowflake.py
 	$(ENV) $(DBT) run-operation publish_semantic_view --target snowflake --profiles-dir . --args '{view_name: sv_sales_ossie}'
 
 sf-diagnose:      ## try rewrites of the Ossie document to see which Snowflake's loader accepts
