@@ -3,7 +3,7 @@
 **Ask sales questions in Slack, get answers from governed data, and prove the answers are right.**
 
 An end-to-end learning prototype: a B2B sales dataset goes from raw CSVs to a Slack bot that
-answers questions like *"What was Q4 2017 revenue by region?"* with the number **and the SQL
+answers questions like *"Which region had the most revenue last quarter?"* with the number **and the SQL
 that produced it**. **dbt** models the data, **Snowflake semantic views** define the business
 metrics (written to the **OSI / Apache Ossie** open standard), an LLM turns questions into SQL
 using only those definitions, and an **automated eval suite** of 29 golden questions measures
@@ -22,9 +22,10 @@ cost **$0**: no payment card anywhere.
 
 Read the full story in the **[case study](docs/case-study.md)**.
 
-> 📸 **Screenshot to add:** the Slack bot answering "What was Q4 2017 revenue by region?" with the SQL shown.
-> Save it as `docs/images/slack-answer.png`, then replace this note with
-> `![Slack bot answering a revenue question](docs/images/slack-answer.png)`.
+<p align="center">
+  <img src="docs/images/slack-answer.png" width="480"
+       alt="The sales-analyst Slack bot answering which region had the most revenue last quarter: West, $989,861, with the SQL that ran">
+</p>
 
 ## What it does
 
@@ -37,7 +38,8 @@ An employee asks a question in Slack. The bot decides whether it is a **numbers*
 - **Why** ("Why are we losing deals to Rivalis?"): keyword search finds the relevant sales call
   notes, and the LLM summarises them, citing the note ids it used.
 
-Example from the live bot, **Q4 2017 revenue by region**: West **$989,861**, with the generated
+Example from the live bot (above): asked *"which region had the most revenue last quarter?"*, it
+read "last quarter" as Q4 2017 (the data ends in December 2017) and answered West **$989,861**, with the generated
 SQL in the reply so anyone can check the logic.
 
 ## Architecture
@@ -86,9 +88,12 @@ grader compares result tables, not SQL text.
 | Tuned | OSI + synonyms, rules, verified queries (like `SV_SALES`) | 28/29 (97%) | Stating "treat today as 2017-12-31" fixed both date traps |
 | Tuned, after a bug fix | Same | **29/29 (100%)** | The prompt builder showed a per-deal fact as "Sum of days"; fixing the description fixed the last question |
 
-> 📸 **Screenshot to add:** the tuned eval report (29/29). Save it as `docs/images/eval-report.png`,
-> then replace this note with `![Eval report, tuned prompt, 29 of 29](docs/images/eval-report.png)`.
-> For a text example of the report format, see [evals-example-report.md](docs/evals-example-report.md).
+| Baseline: 26/29 | Tuned: 28/29 |
+|---|---|
+| ![Eval report, baseline OSI-only prompt, 26 of 29](docs/images/eval-report-baseline.png) | ![Eval report, tuned prompt, 28 of 29](docs/images/eval-report.png) |
+
+The tuned run above is 28/29. Its one failure (days to close a won deal) passed when re-run
+after the prompt-builder fix, which is how the tuned score reached 29/29.
 
 The 3 baseline failures are the interesting part. The data ends in December 2017, so "last
 quarter" and "deals open more than 180 days" are wrong if the model uses today's real date.

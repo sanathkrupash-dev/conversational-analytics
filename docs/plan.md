@@ -73,7 +73,7 @@ MCP is left out of the write-up for now (mentioned once as built, not yet demoed
 
 - [x] README rewritten as the project's front page: results, architecture, how to run, cost, lessons, next steps
 - [x] [Case study](case-study.md): problem, approach, evals and what moved the score, OSI lessons, limitations
-- [ ] Add screenshots: Slack answer and eval report ([docs/images](images/README.md))
+- [x] Screenshots: Slack answer, baseline and tuned eval reports ([docs/images](images/README.md))
 - [ ] Make the repo public
 
 ## Cost guardrails
