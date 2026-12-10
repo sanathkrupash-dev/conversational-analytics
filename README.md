@@ -36,7 +36,7 @@ Details: [architecture](docs/architecture.md) · [data model](docs/data-model.md
 |---|---|---|
 | 1 | Repo, data, dbt on DuckDB, accounts | Done |
 | 2 | dbt marts, OSI metrics, semantic view definitions, automated evals | Done (local) |
-| 3 | Snowflake semantic views, free-LLM analyst + note search behind a Slack bot, evals on the LLM | Code done, offline tests pass; Snowflake + Slack runs next |
+| 3 | Snowflake semantic views, free-LLM analyst + note search behind a Slack bot, evals on the LLM | Done: both semantic views verified on Snowflake, evals 26/29 baseline → 29/29 tuned, bot live in Slack |
 | 4 | Write-up and demo | Planned |
 
 Full plan: [docs/plan.md](docs/plan.md)

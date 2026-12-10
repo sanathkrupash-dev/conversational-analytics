@@ -24,7 +24,7 @@ reproducible portfolio piece. Use case: any employee can ask sales questions in 
 - [x] Automated evals: 29 golden questions, a scorer, and a demo run (`make evals-demo`); see [evals.md](evals.md)
 - Moved to step 3: start the Snowflake trial, so the 30-day clock starts only when there is something to deploy
 
-## Step 3. Snowflake + a free LLM behind Slack (about 4 to 6 days)
+## Step 3. Snowflake + a free LLM behind Slack  ✓ done
 
 **Decision (2026-12-10): no payment card on the Snowflake trial**, so Cortex Analyst and Cortex
 Search stay off. Snowflake still runs dbt and the semantic views (plain SQL objects, no AI
@@ -39,15 +39,15 @@ Built and tested offline (`make test`):
 - [x] Snowflake setup script with guardrails and a read-only role ([`snowflake/01_setup.sql`](../snowflake/01_setup.sql)) and an automatic check of both semantic views ([`scripts/check_snowflake.py`](../scripts/check_snowflake.py))
 
 To do with your accounts ([setup-accounts.md](setup-accounts.md)):
-- [ ] Groq free API key in `.env`; try `make ask Q="What is our win rate by region?"`
+- [x] Groq free API key in `.env`; `make ask` answers on Snowflake (2026-12-10)
 - [x] Start the Snowflake trial (no card) and run `snowflake/01_setup.sql` (2026-12-10)
 - [x] `make sf-build`: all 89 steps pass on Snowflake, including `SV_SALES` from `sv_sales.sql` (2026-12-10)
 - [x] `make sf-publish`: `SV_SALES_OSSIE` published from the Ossie document, after two fixes found on the trial (metric formulas on declared fields; metrics are view-level in the Ossie view). See [semantic-layer.md](semantic-layer.md)
 - [x] **First test what step 2 couldn't:** `make sf-check` passes 44/44 on the trial (both semantic views exist, all 18 metrics match the marts through each view, both query forms work, ANALYST is read-only) (2026-12-10)
-- [ ] `make sf-evals-golden`: golden SQL scores 100% on Snowflake too
-- [ ] Evals on the free LLM: `make evals-llm PROFILE=ossie`, then `PROFILE=tuned`; improve `sv_sales.sql` from the failures (synonyms, rules, verified queries) and re-run
-- [ ] Same evals with `TARGET=snowflake`
-- [ ] Slack app from `bot/manifest.yml`, `make bot TARGET=snowflake`, try it in the workspace
+- [x] `make sf-evals-golden`: golden SQL scores 100% on Snowflake too
+- [x] Evals on the free LLM (`openai/gpt-oss-120b` on Groq, SQL on Snowflake): **baseline `ossie` 26/29 (90%)**, failing the two "what is today" traps and won-only days to close. **Tuned 28/29 (97%)**: both date traps fixed by the business rules. The last failure was the prompt showing `days_to_close` as a pre-summed total; after fixing that description, **29/29**
+- [x] Evals ran with `TARGET=snowflake`
+- [x] Slack app from `bot/manifest.yml`; the bot answers in the workspace with the result and the SQL that ran (2026-12-10)
 
 Stretch, if time allows:
 - Free local embeddings (for example a small sentence-transformers model) for hybrid note search

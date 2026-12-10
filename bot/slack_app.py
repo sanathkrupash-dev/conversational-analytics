@@ -60,6 +60,11 @@ def build_app(service):
                 logging.exception("question failed")
                 reply = f"Sorry, something went wrong: {e}"
         say(text=reply[:39000], thread_ts=thread)
+        try:  # swap "working on it" for "answered"
+            client.reactions_remove(channel=event["channel"], timestamp=event["ts"], name="eyes")
+            client.reactions_add(channel=event["channel"], timestamp=event["ts"], name="white_check_mark")
+        except Exception:
+            pass
 
     @app.event("app_mention")
     def on_mention(event, say, client):
