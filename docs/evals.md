@@ -20,7 +20,7 @@ watch a **score**, and you ask whether a change made it go up or down.
 | Part | In this project | File |
 |---|---|---|
 | **Dataset**: questions with known right answers (a "golden set") | 29 sales questions an employee might ask, each with hand-written SQL that gives the right answer from the dbt marts | [`evals/golden_questions.yml`](../evals/golden_questions.yml) |
-| **System under test**: the thing producing answers | Cortex Analyst on the Snowflake semantic view (step 3). For now, a stand-in "analyst" | [`evals/candidates/`](../evals/candidates/) |
+| **System under test**: the thing producing answers | The free LLM analyst writing SQL from the semantic layer (step 3), plus stand-ins for practice | [`analyst/`](../analyst/), [`evals/candidates/`](../evals/candidates/) |
 | **Grader**: compares the answer with the right one | A script that runs both and compares the result tables | [`evals/run_evals.py`](../evals/run_evals.py) |
 
 ## How the grader decides
@@ -57,8 +57,8 @@ The hard ones carry the most signal. Each has a `notes` line explaining the trap
 | How many open deals have been engaged for more than 180 days? | Measuring age from today's real date makes every deal stale |
 | On average, how many days to close a won deal? | The standard metric covers all closed deals, not just won ones |
 
-The golden SQL reads the **reporting marts** (`mart_*`), while Cortex Analyst will read the
-**semantic view** built on the fact and dimension tables. Two independent routes to the same
+The golden SQL reads the **reporting marts** (`mart_*`), while the LLM only sees the
+**semantic layer** built on the fact and dimension tables. Two independent routes to the same
 number: if they disagree, one of them is wrong, and the eval tells you which question to look at.
 
 Expected answers are computed once and frozen in
@@ -83,24 +83,34 @@ averages each agent's win rate, which is the wrong method, but here it happens t
 right manager, so it passes. Evals score answers, not reasoning. A bigger, more varied golden
 set makes lucky passes rarer.
 
-## How this will be used in step 3
+## Step 3: scoring the free LLM
 
 ```bash
-python evals/run_evals.py score --candidate cortex --semantic-view CONVO_ANALYTICS.SEMANTIC.SV_SALES
+make evals-llm PROFILE=ossie                    # baseline: prompt from the Ossie document only
+make evals-llm PROFILE=tuned                    # + synonyms, business rules, verified queries
+make evals-llm PROFILE=tuned TARGET=snowflake   # same, with the SQL running on the trial
+python evals/run_evals.py score --candidate llm --ids logo_total,pipe_stale_deals   # just a few
 ```
 
-This sends every question to Cortex Analyst, runs the SQL it writes, and scores the result.
-The experiments that become possible:
+This sends every question to the LLM with the semantic-layer prompt, runs the SQL it writes,
+and scores the result. The experiments:
 
-1. **Baseline**: score `SV_SALES_OSSIE`, the view published straight from the Ossie document, which has no synonyms or instructions.
-2. **Add context**: score `SV_SALES`, which adds synonyms, SQL instructions and verified queries. Did the score go up? On which categories?
-3. **Fix and re-run**: for each failure, read the SQL Cortex wrote, improve the semantic view (a synonym, a description, an instruction), and re-run. Keep changes that raise the score without breaking other questions.
+1. **Baseline**: the `ossie` profile, built only from the portable Ossie document (the equivalent of `SV_SALES_OSSIE`). No synonyms, no "today is 2017-12-31".
+2. **Add context**: the `tuned` profile adds what `sv_sales.sql` carries (the equivalent of `SV_SALES`). Did the score go up? On which categories? The "last quarter" and "stale deals" questions should flip, because only the tuned prompt knows when "today" is.
+3. **Fix and re-run**: for each failure, read the SQL in the report, improve `sv_sales.sql` (a synonym, a comment, a rule), and re-run. Keep changes that raise the score without breaking other questions.
 
-Each run costs a few Cortex credits, so the set is kept to about 30 questions.
+Free tiers limit tokens per day (Groq: about 200,000 for `gpt-oss-120b`), and one full run uses
+roughly 100,000. `--save-answers` (on by default in `make evals-llm`) saves the generated SQL, so
+you can re-score a run for free with `--candidate file:evals/reports/<run>.answers.yml`, for
+example after fixing a golden answer.
+
+**Optional, if a card is ever added to Snowflake:** the same evals can score Cortex Analyst
+(`--candidate cortex --semantic-view CONVO_ANALYTICS.SEMANTIC.SV_SALES`), which makes a nice
+three-way comparison: free LLM vs Cortex, baseline vs tuned.
 
 ## Rules that keep evals honest
 
-- **Never put eval questions in the verified queries.** Cortex Analyst would then be recalling the answer instead of working it out, and the score would be meaningless. [`scripts/validate_semantic_layer.py`](../scripts/validate_semantic_layer.py) checks for this.
+- **Never put eval questions in the verified queries.** The model would then be recalling the answer instead of working it out, and the score would be meaningless. [`scripts/validate_semantic_layer.py`](../scripts/validate_semantic_layer.py) checks for this.
 - **Don't tune on everything.** If you edit the semantic view until every eval question passes, you may only have taught it these 29 questions. A common practice is to hold back a few questions you never look at while tuning and check them at the end.
 - **Change one thing at a time** and re-run, so you know what caused a change in score.
 - **Read the failures, not just the score.** A failure can be the model's fault, a vague question, or a wrong golden answer. All three happen.
@@ -111,7 +121,7 @@ Each run costs a few Cortex credits, so the set is kept to about 30 questions.
 This project uses execution accuracy because the answers are numbers. Other kinds of eval
 you will see elsewhere:
 
-- **LLM-as-judge**: another model grades free-text answers against a rubric. Useful for Cortex Search answers in step 3 ("does this summary of call notes answer the question?").
+- **LLM-as-judge**: another model grades free-text answers against a rubric. Useful for the call-note summaries in step 3 ("does this summary of call notes answer the question?").
 - **Retrieval evals**: did search return the right documents (precision and recall)?
 - **Human review**: people rate a sample of real answers. Slower, but catches what scripts miss.
 - **Regression gating in CI**: fail a pull request if the score drops below a threshold (`--min-accuracy`).

@@ -2,7 +2,8 @@
 
 The semantic layer is where business words get one exact meaning. "Win rate" is won
 deals divided by closed deals, not by all deals. "New logo" is an account's first win.
-Cortex Analyst reads these definitions to turn a question into correct SQL.
+The text-to-SQL model reads these definitions to turn a question into correct SQL (a free LLM
+in this project, see [analyst.md](analyst.md); Cortex Analyst would read them the same way).
 
 ## One definition, two ways into Snowflake
 
@@ -26,12 +27,12 @@ Snowflake as `SV_SALES_OSSIE`.
 **2. Snowflake-native path ([`sv_sales.sql`](../dbt/models/semantic/sv_sales.sql)).** The
 same tables and formulas written as a Snowflake semantic view with the
 [`dbt_semantic_view`](https://github.com/Snowflake-Labs/dbt_semantic_view) package. It adds what
-Cortex Analyst uses and Ossie 0.1.1 can't carry yet:
+a text-to-SQL model needs and Ossie 0.1.1 can't carry yet:
 synonyms ("bookings" means revenue), instructions ("today is 2017-12-31", "win rate excludes
 open deals") and verified queries.
 
 Why both? The first is the standards story and the source of truth. The second is what
-makes Cortex Analyst accurate. Having both also gives the evals a real experiment: how much do
+makes text-to-SQL accurate. The free analyst builds its `tuned` prompt from it. Having both also gives the evals a real experiment: how much do
 synonyms and instructions improve accuracy? (see [evals.md](evals.md)).
 
 The cost of two definitions is drift. `make validate` fails if the metric names differ.

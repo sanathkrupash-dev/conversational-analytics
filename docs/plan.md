@@ -24,20 +24,39 @@ reproducible portfolio piece. Use case: any employee can ask sales questions in 
 - [x] Automated evals: 29 golden questions, a scorer, and a demo run (`make evals-demo`); see [evals.md](evals.md)
 - Moved to step 3: start the Snowflake trial, so the 30-day clock starts only when there is something to deploy
 
-## Step 3. Snowflake, Cortex Analyst + Cortex Search behind Slack (about 4 to 6 days)
+## Step 3. Snowflake + a free LLM behind Slack (about 4 to 6 days)
 
-- Start the Snowflake trial (guardrails in [setup-accounts.md](setup-accounts.md)); `pip install dbt-snowflake`
-- `dbt build --target snowflake`, then publish `SV_SALES_OSSIE` from the Ossie document (`dbt run-operation publish_semantic_view`); `SV_SALES` is built by `dbt build`
-- First thing: run the parts not testable locally (`sv_sales.sql` DDL, publish macro, `evals/cortex_analyst.py`) and fix what Snowflake rejects
-- Run the evals against Cortex Analyst: `SV_SALES_OSSIE` as baseline, then `SV_SALES`; improve the semantic view from the failures
-- Cortex Search service over `fct_call_notes`
-- Python Slack Bolt bot in Socket Mode, run locally (no hosting, no public URL)
-- Replies include the answer, the SQL that ran, and source notes
+**Decision (2026-12-10): no payment card on the Snowflake trial**, so Cortex Analyst and Cortex
+Search stay off. Snowflake still runs dbt and the semantic views (plain SQL objects, no AI
+needed). A free LLM does text-to-SQL over the semantic layer and summarises call notes
+([analyst.md](analyst.md)). The Cortex code stays in the repo as an option if a card is ever added.
+
+Built and tested offline (`make test`):
+- [x] Free analyst: prompt generated from the semantic layer (Ossie document, plus `sv_sales.sql` extras), read-only SQL guard, one self-repair retry ([`analyst/`](../analyst/))
+- [x] Call-note search: attribute filters + BM25 ranking + LLM summary citing note ids
+- [x] Slack Bolt bot in Socket Mode, run locally; replies show the answer and the SQL or source notes ([`bot/`](../bot/))
+- [x] Evals score the free LLM: `ossie` prompt (baseline) vs `tuned` prompt, on DuckDB or Snowflake; generated SQL saved for free re-scoring
+- [x] Snowflake setup script with guardrails and a read-only role ([`snowflake/01_setup.sql`](../snowflake/01_setup.sql)) and an automatic check of both semantic views ([`scripts/check_snowflake.py`](../scripts/check_snowflake.py))
+
+To do with your accounts ([setup-accounts.md](setup-accounts.md)):
+- [ ] Groq free API key in `.env`; try `make ask Q="What is our win rate by region?"`
+- [ ] Start the Snowflake trial (no card) and run `snowflake/01_setup.sql`
+- [ ] `make setup-step3 sf-build sf-publish`: builds the marts and `SV_SALES`, then publishes `SV_SALES_OSSIE` from the Ossie document
+- [ ] **First test what step 2 couldn't:** `make sf-check` (both semantic views exist, every metric matches the marts, standard SQL form works, ANALYST is read-only) and `make sf-evals-golden`; fix what Snowflake rejects
+- [ ] Evals on the free LLM: `make evals-llm PROFILE=ossie`, then `PROFILE=tuned`; improve `sv_sales.sql` from the failures (synonyms, rules, verified queries) and re-run
+- [ ] Same evals with `TARGET=snowflake`
+- [ ] Slack app from `bot/manifest.yml`, `make bot TARGET=snowflake`, try it in the workspace
+
+Stretch, if time allows:
+- Free local embeddings (for example a small sentence-transformers model) for hybrid note search
+- Let the LLM query the semantic view directly (`SELECT ..., AGG(metric) FROM SV_SALES`) instead of the tables, and compare eval scores
+- Optional, only if a card is added later: score Cortex Analyst with the same evals (`--candidate cortex`)
 
 ## Step 4. Portfolio write-up (about 1 to 2 days)
 
 - Architecture and design decisions, what OSI adds, sample questions with results
-- Eval results: baseline vs tuned semantic view, and what moved the score
+- Eval results: baseline vs tuned semantic layer, and what moved the score
+- Why a free LLM instead of Cortex, and what changes if Cortex is switched on
 - Cost notes (how it stayed free), limitations, short demo GIF
 - Make the repo public
 
@@ -46,12 +65,9 @@ reproducible portfolio piece. Use case: any employee can ask sales questions in 
 | Service | Free option | Guardrail |
 |---|---|---|
 | dbt | dbt Core (open source) | Develop on DuckDB first |
-| Snowflake | 30-day trial with free credits | X-Small warehouse, 60 s auto-suspend, resource monitor. Trial suspends at the end, no auto-upgrade |
+| Snowflake | 30-day trial, no card | X-Small warehouse, 60 s auto-suspend, account resource monitor (20 credits, suspends at 100%). Cortex stays off. Trial suspends at the end, no auto-upgrade |
+| LLM | Groq free tier, no card (or Gemini free tier, or Ollama locally) | Free-tier rate limits; client backs off on 429. Eval answers saved so re-scoring costs nothing |
 | Slack | Free workspace | Bot runs locally in Socket Mode |
-
-**Open decision:** Snowflake Cortex (AI) features stay off on a trial until a payment card
-is added. Adding one is not charged while trial credits last, but it is your choice.
-Without it, steps 1, 2 and 4 still work, but the evals against Cortex Analyst in step 3 need it. Source: [Snowflake trial accounts](https://docs.snowflake.com/en/user-guide/admin-trial-account).
 
 ## References
 
@@ -59,5 +75,8 @@ Without it, steps 1, 2 and 4 still work, but the evals against Cortex Analyst in
 - [Getting started with dbt and semantic views using Apache Ossie](https://www.snowflake.com/en/developers/guides/getting-started-with-dbt-and-semantic-views-using-apache-ossie/)
 - [dbt semantic view package](https://www.snowflake.com/en/engineering-blog/dbt-semantic-view-package/)
 - [Apache Ossie](https://github.com/apache/ossie)
-- [Cortex Analyst verified query repository](https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository)
+- [Querying semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/querying)
+- [Snowflake trial accounts](https://docs.snowflake.com/en/user-guide/admin-trial-account)
+- [Groq rate limits](https://console.groq.com/docs/rate-limits)
+- [Cortex Analyst verified query repository](https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository) (optional path)
 - [Maven CRM Sales Opportunities dataset](https://mavenanalytics.io/data-playground/crm-sales-opportunities)

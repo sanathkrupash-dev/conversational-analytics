@@ -1,0 +1,29 @@
+# Paste this at https://api.slack.com/apps -> Create New App -> From a manifest.
+# Socket Mode: the bot connects out from your laptop, so no public URL or hosting is needed.
+display_information:
+  name: Sales Analyst
+  description: Answers sales questions from governed data (learning prototype)
+features:
+  bot_user:
+    display_name: sales-analyst
+    always_online: false
+  app_home:
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - chat:write
+      - im:history
+      - reactions:write
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.im
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

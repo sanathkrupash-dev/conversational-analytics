@@ -1,7 +1,8 @@
-"""Minimal Cortex Analyst client for the evals (step 3).
+"""OPTIONAL Cortex Analyst client for the evals. Not used in the free build.
 
-NOT RUN YET: this needs a Snowflake account with Cortex enabled. It is written against the
-public REST docs and will be checked when the Snowflake trial starts in step 3.
+NOT RUN: Cortex is off on a Snowflake trial without a payment card, and this project uses a
+free LLM instead (analyst/). Kept so Cortex Analyst can be scored with the same evals if a
+card is ever added. Written against the public REST docs.
 
 What it does for one question:
   1. POST the question to the Cortex Analyst REST API with the semantic view.

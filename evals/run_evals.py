@@ -11,12 +11,19 @@ Candidates (where the answers to score come from):
   golden                       the golden SQL itself. A self-check: must score 100%.
   file:<path.yml>              hand-written or saved SQL per question id, run on DuckDB
                                (see candidates/naive_analyst.yml for a deliberately flawed one)
-  cortex                       ask Snowflake Cortex Analyst and run the SQL it writes (step 3)
+  llm                          the free LLM analyst (analyst/text_to_sql.py) writes the SQL from
+                               the semantic layer. --profile ossie (baseline) or tuned, and
+                               --target duckdb (local) or snowflake. Step 3's system under test.
+  cortex                       OPTIONAL, only if a card is ever added to the Snowflake account:
+                               Snowflake Cortex Analyst on a semantic view (evals/cortex_analyst.py)
 
 Examples:
   python evals/run_evals.py freeze
   python evals/run_evals.py score --candidate golden
   python evals/run_evals.py score --candidate file:evals/candidates/naive_analyst.yml
+  python evals/run_evals.py score --candidate llm --profile ossie --save-answers
+  python evals/run_evals.py score --candidate llm --profile tuned --target snowflake
+  python evals/run_evals.py score --candidate llm --ids rev_total,new_logos_total   # a few, to save free quota
   python evals/run_evals.py score --candidate cortex --semantic-view CONVO_ANALYTICS.SEMANTIC.SV_SALES
 """
 
@@ -70,6 +77,18 @@ def duckdb_runner(db_path: Path):
         return {"columns": [d[0] for d in cur.description], "rows": [list(r) for r in cur.fetchall()]}
 
     return run
+
+
+def sql_runner(args):
+    """DuckDB by default; with --target snowflake the same SQL runs on the trial (read-only role)."""
+    if args.target == "duckdb":
+        return duckdb_runner(args.db)
+    sys.path.insert(0, str(ROOT))
+    from analyst.env import load_dotenv
+    from analyst.warehouse import get_warehouse
+
+    load_dotenv()
+    return get_warehouse("snowflake").run
 
 
 # --------------------------------------------------------------------------- normalising
@@ -197,6 +216,25 @@ def file_candidate(run, path: Path):
     return answer
 
 
+def llm_candidate(profile: str, target: str):
+    """The free LLM analyst: semantic-layer prompt -> SQL -> run on DuckDB or Snowflake."""
+    sys.path.insert(0, str(ROOT))
+    from analyst.env import load_dotenv
+    from analyst.llm import ChatLLM
+    from analyst.text_to_sql import Analyst
+    from analyst.warehouse import get_warehouse
+
+    load_dotenv()
+    llm = ChatLLM.from_env()
+    analyst = Analyst(llm, get_warehouse(target), profile=profile)
+
+    def answer(case):
+        res = analyst.answer(case["question"])
+        return {k: res.get(k) for k in ("sql", "columns", "rows", "error", "attempts")}
+
+    return answer, llm
+
+
 def cortex_candidate(semantic_view: str):
     from cortex_analyst import CortexAnalyst  # step 3; needs Snowflake credentials
 
@@ -235,11 +273,22 @@ def cmd_score(args):
     if missing:
         sys.exit(f"expected answers missing for {missing}. Re-run freeze.")
 
+    if args.ids:
+        wanted = set(args.ids.split(","))
+        unknown = wanted - {c["id"] for c in cases}
+        if unknown:
+            sys.exit(f"unknown case ids: {sorted(unknown)}")
+        cases = [c for c in cases if c["id"] in wanted]
+
+    llm = None
     if args.candidate == "golden":
-        answer, label = golden_candidate(duckdb_runner(args.db)), "golden"
+        answer, label = golden_candidate(sql_runner(args)), f"golden_{args.target}"
     elif args.candidate.startswith("file:"):
         path = Path(args.candidate[5:])
-        answer, label = file_candidate(duckdb_runner(args.db), path), path.stem
+        answer, label = file_candidate(sql_runner(args), path), path.stem
+    elif args.candidate == "llm":
+        answer, llm = llm_candidate(args.profile, args.target)
+        label = f"llm_{args.profile}_{llm.label}_{args.target}".replace(":", "-")
     elif args.candidate == "cortex":
         if not args.semantic_view:
             sys.exit("--semantic-view is required for the cortex candidate")
@@ -249,7 +298,9 @@ def cmd_score(args):
         sys.exit(f"unknown candidate {args.candidate}")
 
     results = []
-    for case in cases:
+    for n, case in enumerate(cases, 1):
+        if llm is not None:
+            print(f"[{n}/{len(cases)}] {case['id']}", file=sys.stderr, flush=True)
         cand = answer(case)
         verdict = score_case(case, expected[case["id"]], cand)
         results.append({
@@ -262,6 +313,9 @@ def cmd_score(args):
         })
 
     summary = summarise(results)
+    if llm is not None:
+        summary["llm"] = {"model": llm.model, "calls": llm.usage.calls,
+                          "prompt_tokens": llm.usage.prompt_tokens, "completion_tokens": llm.usage.completion_tokens}
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     REPORTS.mkdir(exist_ok=True)
     base = REPORTS / f"{label}-{stamp}"
@@ -270,6 +324,12 @@ def cmd_score(args):
     base.with_suffix(".md").write_text(md)
     print(md)
     print(f"report -> {base.relative_to(ROOT)}.md")
+    if args.save_answers:
+        # Save the generated SQL as a file candidate: re-score later for free, without calling the LLM.
+        saved = {"answers": [{"id": r["id"], "sql": r["sql"]} for r in results if r.get("sql")]}
+        path = base.with_suffix(".answers.yml")
+        path.write_text(yaml.safe_dump(saved, sort_keys=False, width=1000))
+        print(f"answers -> {path.relative_to(ROOT)}  (re-score: --candidate file:{path.relative_to(ROOT)})")
     if args.min_accuracy is not None and summary["accuracy"] < args.min_accuracy:
         sys.exit(f"accuracy {summary['accuracy']:.1%} is below --min-accuracy {args.min_accuracy:.0%}")
 
@@ -285,8 +345,11 @@ def summarise(results):
 
 def render_markdown(label, s, results):
     lines = [f"# Eval report: {label}", "",
-             f"**Accuracy: {s['passed']}/{s['total']} ({s['accuracy']:.0%})**", "",
-             "| Slice | Passed | Accuracy |", "|---|---|---|"]
+             f"**Accuracy: {s['passed']}/{s['total']} ({s['accuracy']:.0%})**", ""]
+    if "llm" in s:
+        u = s["llm"]
+        lines += [f"Model `{u['model']}`: {u['calls']} calls, {u['prompt_tokens'] + u['completion_tokens']:,} tokens.", ""]
+    lines += ["| Slice | Passed | Accuracy |", "|---|---|---|"]
     for group in ("by_difficulty", "by_category"):
         for k, v in s[group].items():
             lines.append(f"| {k} | {v['passed']}/{v['total']} | {v['accuracy']:.0%} |")
@@ -303,7 +366,11 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("freeze", help="compute and save expected answers")
     s = sub.add_parser("score", help="score a candidate against the expected answers")
-    s.add_argument("--candidate", default="golden", help="golden | file:<path.yml> | cortex")
+    s.add_argument("--candidate", default="golden", help="golden | file:<path.yml> | llm | cortex")
+    s.add_argument("--profile", default="tuned", choices=["ossie", "tuned"], help="semantic-layer prompt, for --candidate llm")
+    s.add_argument("--target", default="duckdb", choices=["duckdb", "snowflake"], help="where candidate SQL runs (golden, file: and llm)")
+    s.add_argument("--ids", help="comma-separated case ids to run (default: all)")
+    s.add_argument("--save-answers", action="store_true", help="also save the generated SQL as a re-scorable file candidate")
     s.add_argument("--semantic-view", help="fully qualified semantic view, for --candidate cortex")
     s.add_argument("--min-accuracy", type=float, help="exit non-zero below this accuracy (0-1), for CI")
     args = p.parse_args()

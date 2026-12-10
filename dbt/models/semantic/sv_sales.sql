@@ -1,12 +1,12 @@
 {#-
-  Snowflake semantic view for Cortex Analyst, built with the dbt_semantic_view package.
+  Snowflake semantic view, built with the dbt_semantic_view package.
   Only built on Snowflake (see dbt_project.yml); DuckDB skips it.
 
   Two ways this project gets a semantic view into Snowflake:
     1. Portable: models/marts/_semantic_models.yml -> target/osi_document.json (Apache Ossie)
        -> macros/publish_semantic_view.sql  => SV_SALES_OSSIE
     2. Snowflake-native (this file)           => SV_SALES
-  Same tables, metric names and formulas as (1). This one adds what Cortex Analyst uses
+  Same tables, metric names and formulas as (1). This one adds what text-to-SQL uses
   and Ossie 0.1.1 cannot carry yet: synonyms, SQL instructions and verified queries.
   scripts/validate_semantic_layer.py checks that the metric names in both stay in sync.
 

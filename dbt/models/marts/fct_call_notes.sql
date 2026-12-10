@@ -1,4 +1,4 @@
--- Unstructured text for Cortex Search, with the attributes it can filter on.
+-- Unstructured text for call-note search (analyst/note_search.py), with the attributes it can filter on.
 select
     n.note_id,
     n.opportunity_id,

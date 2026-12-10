@@ -1,6 +1,6 @@
 version: 2
 # These marts are what the Snowflake semantic view (step 2) is built on.
-# Column descriptions double as the business glossary Cortex Analyst reads.
+# Column descriptions double as the business glossary for text-to-SQL.
 models:
   - name: fct_opportunities
     description: One row per sales opportunity, with agent, product and account attributes.
@@ -37,7 +37,7 @@ models:
                 field: opportunity_id
 
   - name: fct_call_notes
-    description: Short free-text sales call notes per opportunity. Indexed by Cortex Search. Synthetic.
+    description: Short free-text sales call notes per opportunity. Searched by the Slack bot. Synthetic.
     columns:
       - name: note_id
         data_tests: [unique, not_null]
