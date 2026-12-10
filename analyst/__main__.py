@@ -21,7 +21,7 @@ def main(argv=None):
     for name in ("ask", "search"):
         s = sub.add_parser(name)
         s.add_argument("question")
-        s.add_argument("--target", default="duckdb", choices=["duckdb", "snowflake"])
+        s.add_argument("--target", choices=["duckdb", "snowflake"], help="default: snowflake if .env has SNOWFLAKE_ACCOUNT, else duckdb")
         s.add_argument("--profile", default="tuned", choices=["ossie", "tuned"])
         s.add_argument("--no-llm", action="store_true", help="search only: skip the LLM summary")
     c = sub.add_parser("context")
@@ -37,7 +37,10 @@ def main(argv=None):
 
     from .warehouse import get_warehouse
 
-    wh = get_warehouse(args.target)
+    try:
+        wh = get_warehouse(args.target)
+    except (FileNotFoundError, RuntimeError) as e:
+        sys.exit(f"{e}\n(Use --target snowflake or --target duckdb to choose.)")
     if args.cmd == "search" and args.no_llm:
         from .formatting import notes_answer_text
         from .note_search import NoteIndex

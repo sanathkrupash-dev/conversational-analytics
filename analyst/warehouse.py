@@ -69,7 +69,13 @@ class SnowflakeWarehouse:
             cur.close()
 
 
-def get_warehouse(target: str = "duckdb"):
+def default_target() -> str:
+    """Snowflake once .env names an account, else the local DuckDB file."""
+    return "snowflake" if os.environ.get("SNOWFLAKE_ACCOUNT") else "duckdb"
+
+
+def get_warehouse(target: str | None = None):
+    target = target or default_target()
     if target == "duckdb":
         return DuckDBWarehouse()
     if target == "snowflake":

@@ -6,7 +6,8 @@ BIN  := $(VENV)/bin
 DBT  := cd dbt && ../$(BIN)/dbt
 # dbt does not read .env, so export it first for the Snowflake targets
 ENV  := set -a; [ -f .env ] && . ./.env; set +a;
-TARGET  ?= duckdb
+# Snowflake once .env has an account, otherwise the local DuckDB file. Override with TARGET=duckdb.
+TARGET  ?= $(shell grep -Eqs '^SNOWFLAKE_ACCOUNT=[A-Za-z0-9]' .env && echo snowflake || echo duckdb)
 PROFILE ?= tuned
 
 setup:            ## create a virtualenv and install dbt + DuckDB
@@ -44,10 +45,10 @@ evals-demo:       ## score a deliberately flawed analyst, to see the evals catch
 test:             ## offline tests of the free analyst (fake LLM server, DuckDB)
 	$(BIN)/python -m unittest discover -s tests -v
 
-ask:              ## ask one question: make ask Q="What is our win rate by region?" [TARGET=snowflake]
+ask:              ## ask one question: make ask Q="What is our win rate by region?" [TARGET=duckdb|snowflake]
 	$(BIN)/python -m analyst ask "$(Q)" --target $(TARGET) --profile $(PROFILE)
 
-bot:              ## run the Slack bot locally in Socket Mode [TARGET=snowflake]
+bot:              ## run the Slack bot locally in Socket Mode [TARGET=duckdb|snowflake]
 	$(BIN)/python bot/slack_app.py --target $(TARGET) --profile $(PROFILE)
 
 evals-llm:        ## score the free LLM: make evals-llm PROFILE=ossie|tuned TARGET=duckdb|snowflake

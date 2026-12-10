@@ -5,8 +5,8 @@ Numbers questions go to the free LLM analyst (text-to-SQL over the semantic laye
 "why / what did they say" questions go to call-note search. Every reply shows its
 evidence: the SQL that ran, or the note ids it used.
 
-  make bot                    # DuckDB (local)
-  make bot TARGET=snowflake   # Snowflake trial
+  make bot                    # Snowflake if .env has SNOWFLAKE_ACCOUNT, else local DuckDB
+  make bot TARGET=duckdb      # force local
 
 Needs in .env: SLACK_BOT_TOKEN (xoxb-...), SLACK_APP_TOKEN (xapp-..., connections:write),
 plus the LLM settings (see analyst/llm.py). Set the app up from bot/manifest.yml.
@@ -76,7 +76,7 @@ def build_app(service):
 def main():
     load_dotenv()
     p = argparse.ArgumentParser(description="Run the Slack bot locally in Socket Mode.")
-    p.add_argument("--target", default=os.environ.get("TARGET", "duckdb"), choices=["duckdb", "snowflake"])
+    p.add_argument("--target", choices=["duckdb", "snowflake"], help="default: snowflake if .env has SNOWFLAKE_ACCOUNT, else duckdb")
     p.add_argument("--profile", default="tuned", choices=["ossie", "tuned"])
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO)
@@ -91,7 +91,7 @@ def main():
     from analyst.warehouse import get_warehouse
 
     service = AnalyticsService(ChatLLM.from_env(), get_warehouse(args.target), profile=args.profile)
-    logging.info("answering from %s with model %s; Ctrl+C to stop", args.target, service.llm.model)
+    logging.info("answering from %s with model %s; Ctrl+C to stop", service.warehouse.dialect, service.llm.model)
     SocketModeHandler(build_app(service), os.environ["SLACK_APP_TOKEN"]).start()
 
 
