@@ -3,5 +3,4 @@ dbt-core~=1.12.0      # 1.12 writes the Apache Ossie document (target/osi_docume
 dbt-duckdb~=1.11.0
 duckdb>=1.4
 pyyaml>=6.0           # evals and validation scripts
-# Step 3: uncomment when the Snowflake trial starts
-# dbt-snowflake~=1.12.5
+# Step 3 (Snowflake + Slack): see requirements-snowflake.txt (make setup-step3)
