@@ -1,0 +1,60 @@
+version: 2
+# These marts are what the Snowflake semantic view (step 2) is built on.
+# Column descriptions double as the business glossary Cortex Analyst reads.
+models:
+  - name: fct_opportunities
+    description: One row per sales opportunity, with agent, product and account attributes.
+    columns:
+      - name: opportunity_id
+        description: Unique opportunity identifier.
+        data_tests: [unique, not_null]
+      - name: deal_stage
+        description: Prospecting, Engaging, Won or Lost.
+      - name: close_value_usd
+        description: Deal value in USD when closed. Zero for lost deals.
+      - name: is_won
+        description: True when the deal stage is Won.
+      - name: is_new_logo_win
+        description: True for the first won deal with an account (a new customer, or "new logo").
+      - name: days_to_close
+        description: Days from engage date to close date, for closed deals.
+
+  - name: fct_leads
+    description: One row per lead with its conversion and, if converted, the opportunity outcome. Synthetic.
+    columns:
+      - name: lead_id
+        data_tests: [unique, not_null]
+      - name: lead_source
+        description: Channel the lead came from (website, SDR outbound, referral, event, ...).
+      - name: is_converted
+        description: True when the lead became an opportunity.
+      - name: opportunity_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_opportunities')
+                field: opportunity_id
+
+  - name: fct_call_notes
+    description: Short free-text sales call notes per opportunity. Indexed by Cortex Search. Synthetic.
+    columns:
+      - name: note_id
+        data_tests: [unique, not_null]
+      - name: note_text
+        description: The call note itself.
+        data_tests: [not_null]
+
+  - name: dim_accounts
+    description: One row per customer account, with first win date and lifetime value.
+    columns:
+      - name: account_name
+        data_tests: [unique, not_null]
+  - name: dim_products
+    columns:
+      - name: product_name
+        data_tests: [unique, not_null]
+  - name: dim_sales_agents
+    columns:
+      - name: sales_agent
+        data_tests: [unique, not_null]

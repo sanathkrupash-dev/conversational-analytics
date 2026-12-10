@@ -1,0 +1,82 @@
+name: conversational_analytics
+version: "0.1.0"
+config-version: 2
+profile: conversational_analytics
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  conversational_analytics:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  conversational_analytics:
+    +schema: raw
+    maven_crm:
+      data_dictionary:
+        +enabled: false
+      accounts:
+        +column_types:
+          account: varchar
+          sector: varchar
+          year_established: integer
+          revenue: double
+          employees: integer
+          office_location: varchar
+          subsidiary_of: varchar
+      products:
+        +column_types:
+          product: varchar
+          series: varchar
+          sales_price: double
+      sales_teams:
+        +column_types:
+          sales_agent: varchar
+          manager: varchar
+          regional_office: varchar
+      sales_pipeline:
+        +column_types:
+          opportunity_id: varchar
+          sales_agent: varchar
+          product: varchar
+          account: varchar
+          deal_stage: varchar
+          engage_date: date
+          close_date: date
+          close_value: double
+    synthetic:
+      leads:
+        +column_types:
+          lead_id: varchar
+          created_date: date
+          lead_source: varchar
+          company_name: varchar
+          sector: varchar
+          contact_name: varchar
+          contact_title: varchar
+          assigned_agent: varchar
+          lead_status: varchar
+          converted_date: date
+          opportunity_id: varchar
+      call_notes:
+        +column_types:
+          note_id: varchar
+          opportunity_id: varchar
+          call_date: date
+          sales_agent: varchar
+          contact_name: varchar
+          note_text: varchar

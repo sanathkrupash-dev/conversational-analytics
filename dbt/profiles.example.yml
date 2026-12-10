@@ -1,0 +1,22 @@
+# Copy to ~/.dbt/profiles.yml (or keep it here as profiles.yml, which is git-ignored).
+# Default target is DuckDB: free, local, no account needed.
+conversational_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../conversational_analytics.duckdb') }}"
+      threads: 4
+
+    # Step 2: switch with `dbt build --target snowflake` once the trial exists.
+    # Needs `pip install dbt-snowflake`. Uses key-pair auth; never commit secrets.
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'TRANSFORM_XS') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'CONVO_ANALYTICS') }}"
+      schema: dbt
+      threads: 4

@@ -1,0 +1,54 @@
+version: 2
+models:
+  - name: stg_crm__accounts
+    columns:
+      - name: account_name
+        data_tests: [unique, not_null]
+  - name: stg_crm__products
+    columns:
+      - name: product_name
+        data_tests: [unique, not_null]
+  - name: stg_crm__sales_teams
+    columns:
+      - name: sales_agent
+        data_tests: [unique, not_null]
+  - name: stg_crm__opportunities
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: deal_stage
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Prospecting, Engaging, Won, Lost]
+      - name: product_name
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_crm__products')
+                field: product_name
+      - name: sales_agent
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_crm__sales_teams')
+                field: sales_agent
+  - name: stg_synthetic__leads
+    columns:
+      - name: lead_id
+        data_tests: [unique, not_null]
+      - name: lead_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Converted, Open, Nurturing, Disqualified]
+  - name: stg_synthetic__call_notes
+    columns:
+      - name: note_id
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_crm__opportunities')
+                field: opportunity_id

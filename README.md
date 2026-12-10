@@ -1,0 +1,82 @@
+# Conversational Analytics
+
+Ask sales questions in Slack, get answers from governed data.
+
+A learning prototype that takes a B2B sales dataset from raw CSVs to a Slack bot:
+**dbt** models the data, **Snowflake semantic views** define the business metrics
+(written to the **OSI / Apache Ossie** open standard), **Cortex Analyst** turns
+questions into SQL, **Cortex Search** finds relevant call notes, and **Slack** is
+where people ask.
+
+> "How many new logos did we win last quarter in the West region?"
+> "What's our lead-to-win conversion rate by lead source?"
+> "Why are we losing deals to Rivalis?"
+
+## Architecture
+
+```mermaid
+flowchart LR
+    D[Maven CRM +<br/>synthetic leads & notes] --> DBT[dbt Core]
+    DBT --> SV[Snowflake<br/>semantic view]
+    DBT --> CS[Cortex Search]
+    OSI[(OSI metric<br/>definitions)] -.-> SV
+    SV --> CA[Cortex Analyst]
+    CA --> BOT[Slack bot]
+    CS --> BOT
+    BOT <--> U((Employee))
+```
+
+Details: [docs/architecture.md](docs/architecture.md) · Data model: [docs/data-model.md](docs/data-model.md)
+
+## Status
+
+| Step | What | Status |
+|---|---|---|
+| 1 | Repo, data, dbt on DuckDB, accounts | In progress |
+| 2 | dbt marts, OSI metrics, Snowflake semantic views | Planned |
+| 3 | Cortex Analyst + Cortex Search behind a Slack bot | Planned |
+| 4 | Write-up and demo | Planned |
+
+Full plan: [docs/plan.md](docs/plan.md)
+
+## Run it locally (free, no accounts)
+
+Requires Python 3.10+.
+
+```bash
+make setup     # virtualenv + dbt Core + DuckDB
+# download the Maven CRM zip to data/crm_sales_opportunities.zip
+# (see dbt/seeds/maven_crm/README.md)
+make data      # unzip CSVs + generate synthetic leads and call notes
+make build     # dbt seed + run + test on DuckDB
+make docs      # lineage and model docs at http://localhost:8080
+```
+
+## Repo layout
+
+```
+dbt/
+  models/staging/        cleaned 1:1 views of each source
+  models/intermediate/   deal flags and new-logo logic
+  models/marts/          facts and dimensions the semantic view sits on
+  seeds/maven_crm/       Maven CSVs (downloaded, not committed)
+  seeds/synthetic/       generated leads and call notes (not committed)
+  tests/                 custom data tests
+scripts/generate_synthetic.py   deterministic synthetic layer
+docs/                    plan, architecture, data model, account setup
+```
+
+## Data
+
+- **[Maven Analytics CRM Sales Opportunities](https://mavenanalytics.io/data-playground/crm-sales-opportunities)**: about 8,800 B2B opportunities across 85 accounts, 7 products and 35 sales agents.
+- **Synthetic layer** ([script](scripts/generate_synthetic.py)): leads that convert into those opportunities (plus unconverted ones), and 1 to 3 short call notes per deal, so there is a full funnel and free text to search. All names are made up.
+
+## Cost
+
+Built to cost nothing: dbt Core and DuckDB are open source, Slack is a free workspace with
+the bot running locally, and Snowflake is a 30-day trial with guardrails
+([docs/setup-accounts.md](docs/setup-accounts.md)).
+
+## License
+
+MIT

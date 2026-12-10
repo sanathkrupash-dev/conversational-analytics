@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/
+dbt/profiles.yml
+.user.yml
+
+# Local warehouse
+*.duckdb
+*.duckdb.wal
+
+# Data: the Maven CSVs are downloaded, the synthetic CSVs are generated.
+# Both are reproducible with `make data`, so they are not committed.
+dbt/seeds/maven_crm/*.csv
+dbt/seeds/synthetic/*.csv
+data/*.zip
+
+# Secrets
+.env
+*.p8
+*.pem

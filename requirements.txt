@@ -1,0 +1,6 @@
+# Step 1-2: local modelling (free, no accounts)
+dbt-core~=1.12.0
+dbt-duckdb~=1.11.0
+duckdb>=1.4
+# Step 2+: uncomment when the Snowflake trial starts
+# dbt-snowflake~=1.11.0

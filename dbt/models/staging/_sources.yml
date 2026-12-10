@@ -1,0 +1,16 @@
+version: 2
+# Raw data is loaded with `dbt seed` (schema: raw). Staging models
+# reference seeds with ref(); this file documents them.
+seeds:
+  - name: accounts
+    description: Maven CRM. One row per customer account (company).
+  - name: products
+    description: Maven CRM. Product catalogue with list price.
+  - name: sales_teams
+    description: Maven CRM. Sales agents, their manager and regional office.
+  - name: sales_pipeline
+    description: Maven CRM. One row per sales opportunity.
+  - name: leads
+    description: Synthetic. Leads, converted (linked to an opportunity) or not.
+  - name: call_notes
+    description: Synthetic. Short free-text call notes per opportunity.
