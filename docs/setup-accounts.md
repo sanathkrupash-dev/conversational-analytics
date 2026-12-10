@@ -11,6 +11,15 @@
 Everything secret goes in `.env` (git-ignored). `make setup-step3` creates it from
 [`.env.example`](../.env.example).
 
+## 0. Your laptop (once)
+
+1. Python 3.10 or newer. On a Mac with Python from python.org, also run **Install Certificates.command**
+   (in `/Applications/Python 3.x/`), or downloads fail with SSL certificate errors.
+2. Download the Maven CRM zip and save it as `data/crm_sales_opportunities.zip`
+   (see [the data README](../dbt/seeds/maven_crm/README.md)).
+3. `make setup data build`: the local DuckDB build from steps 1 and 2. Step 3 builds on it
+   (`make setup-step3` comes after `make setup`).
+
 ## 1. Free LLM: Groq (5 minutes)
 
 1. Sign in at <https://console.groq.com> (Google, GitHub or email). It does not ask for a card.
@@ -47,14 +56,16 @@ Groq says it does not train on API inputs. Alternatives, same code, change `LLM_
    ```
 
 6. Open [`snowflake/01_setup.sql`](../snowflake/01_setup.sql), paste the public key where it says
-   `PASTE_PUBLIC_KEY_HERE`, then paste the whole script into a Snowsight worksheet
-   (**Projects > Worksheets > +**) and **Run All**. It creates:
+   `PASTE_PUBLIC_KEY_HERE`, then paste the whole script into a new SQL file in Snowsight
+   (**Workspaces > + > SQL File**; older accounts call it **Projects > Worksheets > +**), make sure the
+   role is **ACCOUNTADMIN**, and **Run All**. It creates:
    - warehouse `TRANSFORM_XS`: X-Small, auto-suspends after 60 seconds idle
    - resource monitor `TRIAL_GUARD`: 20 credits a month for the whole account, emails at 50% and 80%, suspends at 100%
    - roles `TRANSFORMER` (dbt builds) and `ANALYST` (read-only, used by the bot and evals)
    - database `CONVO_ANALYTICS` with the same schemas as DuckDB, and user `CA_SVC`
 7. Back on your laptop: `make setup-step3`, then `make sf-build`, `make sf-publish`, `make sf-check`
-   (see [plan.md](plan.md), step 3).
+   (see [plan.md](plan.md), step 3). If `sf-publish` fails, `make sf-diagnose` shows which form of
+   the Ossie document Snowflake's loader accepts.
 
 The trial suspends itself at the end of 30 days. It never upgrades to paid on its own.
 

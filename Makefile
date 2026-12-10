@@ -1,5 +1,5 @@
 .PHONY: setup setup-step3 data deps build validate evals evals-freeze evals-demo test ask bot evals-llm \
-        sf-build sf-publish sf-check sf-evals-golden docs clean
+        sf-build sf-publish sf-diagnose sf-check sf-evals-golden docs clean
 
 VENV := .venv
 BIN  := $(VENV)/bin
@@ -58,6 +58,9 @@ sf-build:         ## dbt build on the Snowflake trial (also builds SV_SALES)
 
 sf-publish:       ## publish SV_SALES_OSSIE from the Ossie document dbt wrote
 	$(ENV) $(DBT) run-operation publish_semantic_view --target snowflake --profiles-dir . --args '{view_name: sv_sales_ossie}'
+
+sf-diagnose:      ## try rewrites of the Ossie document to see which Snowflake's loader accepts
+	$(BIN)/python scripts/diagnose_ossie.py
 
 sf-check:         ## check both semantic views against the marts, and the read-only role
 	$(BIN)/python scripts/check_snowflake.py
