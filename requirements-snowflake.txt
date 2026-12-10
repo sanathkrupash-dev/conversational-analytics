@@ -1,3 +1,4 @@
 # Step 3 extras, on top of requirements.txt (make setup-step3)
 dbt-snowflake~=1.12.5     # dbt on the Snowflake trial; brings snowflake-connector-python
 slack-bolt>=1.21          # Slack bot in Socket Mode
+mcp~=2.3                  # MCP server for the semantic views (mcp_server/, docs/mcp.md)
