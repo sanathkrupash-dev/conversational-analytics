@@ -51,8 +51,8 @@ ask:              ## ask one question: make ask Q="What is our win rate by regio
 bot:              ## run the Slack bot locally in Socket Mode [TARGET=duckdb|snowflake]
 	$(BIN)/python bot/slack_app.py --target $(TARGET) --profile $(PROFILE)
 
-evals-llm:        ## score the free LLM: make evals-llm PROFILE=ossie|tuned TARGET=duckdb|snowflake
-	$(BIN)/python evals/run_evals.py score --candidate llm --profile $(PROFILE) --target $(TARGET) --save-answers
+evals-llm:        ## score the free LLM: make evals-llm PROFILE=ossie|tuned [TARGET=duckdb|snowflake] [IDS=id1,id2]
+	$(BIN)/python evals/run_evals.py score --candidate llm --profile $(PROFILE) --target $(TARGET) --save-answers $(if $(IDS),--ids $(IDS))
 
 sf-build:         ## dbt build on the Snowflake trial (also builds SV_SALES)
 	$(ENV) $(DBT) deps --profiles-dir . && ../$(BIN)/dbt build --target snowflake --profiles-dir .

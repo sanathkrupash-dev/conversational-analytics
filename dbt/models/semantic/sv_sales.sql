@@ -49,7 +49,7 @@ FACTS (
   opportunities.pipeline_value_usd AS pipeline_value_usd
     COMMENT = 'List price of the product if the deal is open, else 0.',
   opportunities.days_to_close AS days_to_close
-    COMMENT = 'Days from engage date to close date, for closed deals.',
+    COMMENT = 'Days from engage date to close date for this deal. One value per closed deal (won or lost); null for open deals.',
   opportunities.won_flag AS won_flag,
   opportunities.lost_flag AS lost_flag,
   opportunities.closed_flag AS closed_flag,

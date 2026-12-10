@@ -42,6 +42,9 @@ class Extras:
 
     synonyms: dict[tuple[str, str], list[str]] = field(default_factory=dict)  # (table, name) -> synonyms
     comments: dict[tuple[str, str], str] = field(default_factory=dict)
+    # The same comments keyed by the column they describe, so an Ossie field with another name
+    # (days_to_close_total -> days_to_close) still gets the fact's own description.
+    comments_by_column: dict[tuple[str, str], str] = field(default_factory=dict)
     table_synonyms: dict[str, list[str]] = field(default_factory=dict)
     table_comments: dict[str, str] = field(default_factory=dict)
     instructions: str = ""
@@ -104,6 +107,9 @@ def parse_sv_extras(path: Path = SV) -> Extras:
                 ex.synonyms[(table, name)] = syn
             if com := _comment(chunk):
                 ex.comments[(table, name)] = com
+                column = chunk.split("\n", 1)[0].strip()
+                if block != "METRICS" and IDENT.match(column):
+                    ex.comments_by_column.setdefault((table, column), com)
     m = re.search(r"AI_SQL_GENERATION '((?:[^']|'')*)'", sql)
     ex.instructions = _unquote(m.group(1)) if m else ""
     for q, s in re.findall(r"QUESTION '((?:[^']|'')*)'.*?SQL '((?:[^']|'')*)'", _block(sql, "AI_VERIFIED_QUERIES"), flags=re.S):
@@ -148,7 +154,8 @@ def build_context(profile: str = "tuned", dialect: str = "duckdb", osi_path: Pat
                 continue  # computed helper fields (CASE ...) are covered by the metric formulas
             key = (name, f["name"])
             label = e if e == f["name"] else f"{e} (also known as {f['name']})"
-            desc = ex.comments.get(key) or f.get("description", "")
+            # A column's own comment beats the Ossie measure's description ("Sum of days ...").
+            desc = ex.comments.get(key) or ex.comments_by_column.get((name, e)) or f.get("description", "")
             line = f"  - {label}"
             if desc or ex.synonyms.get(key):
                 line += f": {desc}{_also(ex.synonyms.get(key, []))}".rstrip()

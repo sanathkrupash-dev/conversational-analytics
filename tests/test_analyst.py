@@ -98,6 +98,10 @@ class AnalystTests(unittest.TestCase):
         self.assertIn("2017-12-31", tuned)
         self.assertIn("Verified examples", tuned)
         self.assertNotIn("__opportunities", tuned)
+        # Found on the trial: the model read days_to_close as a pre-summed total and refused
+        # "average days to close a won deal". The tuned prompt must describe the per-deal fact.
+        line = next(l for l in tuned.splitlines() if l.strip().startswith("- days_to_close"))
+        self.assertIn("for this deal", line)
 
     def test_sv_extras_parsed(self):
         ex = parse_sv_extras()
