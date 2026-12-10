@@ -25,3 +25,7 @@ data/*.zip
 .env
 *.p8
 *.pem
+
+# Eval run reports (an example is kept in docs/evals-example-report.md)
+evals/reports/
+dbt/target_*/

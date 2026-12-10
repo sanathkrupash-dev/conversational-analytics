@@ -1,0 +1,128 @@
+# A deliberately imperfect "analyst": SQL a model (or a rushed human) might plausibly write.
+# About a third of the answers contain a classic mistake, so you can see the scorer catch them.
+# The correct answers are written differently from the golden SQL on purpose (other tables,
+# extra columns, other column order, rates as percentages) to show the scorer compares values,
+# not SQL text.
+#
+#   python evals/run_evals.py score --candidate file:evals/candidates/naive_analyst.yml
+answers:
+  - id: rev_total
+    sql: select sum(close_value_usd) as total_revenue from marts.fct_opportunities where deal_stage = 'Won'
+
+  - id: rev_by_quarter_2017
+    sql: |
+      select date_trunc('quarter', close_date) as qtr, count(*) as deals, sum(close_value_usd) as revenue
+      from marts.fct_opportunities
+      where deal_stage = 'Won' and year(close_date) = 2017
+      group by 1 order by 1
+
+  - id: rev_share_gtx   # MISTAKE: returns GTX revenue, not the share of revenue
+    sql: select sum(won_value_usd) as gtx_revenue from marts.fct_opportunities where product_series = 'GTX'
+
+  - id: rev_by_manager  # correct, columns in the other order
+    sql: select sum(won_value_usd) as revenue, manager from marts.fct_opportunities group by manager
+
+  - id: rev_region_last_quarter  # MISTAKE: uses the real calendar, so "last quarter" has no data
+    sql: |
+      select regional_office, sum(won_value_usd) as revenue
+      from marts.fct_opportunities
+      where close_date >= date_trunc('quarter', current_date) - interval 3 month
+        and close_date < date_trunc('quarter', current_date)
+      group by 1 order by 2 desc limit 1
+
+  - id: perf_win_rate_overall  # MISTAKE: divides by all opportunities, including open ones
+    sql: select avg(case when deal_stage = 'Won' then 1.0 else 0 end) as win_rate from marts.fct_opportunities
+
+  - id: perf_win_rate_by_region  # correct, as a percentage
+    sql: |
+      select regional_office, round(100.0 * sum(won_flag) / sum(closed_flag), 2) as win_rate_pct
+      from marts.fct_opportunities group by 1
+
+  - id: perf_top_agent_revenue
+    sql: |
+      select sales_agent, manager, sum(won_value_usd) as revenue
+      from marts.fct_opportunities group by 1, 2 order by 3 desc limit 1
+
+  - id: perf_top5_agents_q4
+    sql: |
+      select sales_agent, sum(won_value_usd) as revenue
+      from marts.fct_opportunities
+      where close_date between date '2017-10-01' and date '2017-12-31'
+      group by 1 order by 2 desc limit 5
+
+  - id: perf_best_manager_win_rate  # MISTAKE: averages each agent's win rate. Passes anyway: the wrong method gets lucky here
+    sql: |
+      select manager, avg(win_rate) as win_rate from (
+        select manager, sales_agent, sum(won_deals) * 1.0 / sum(closed_deals) as win_rate
+        from marts.mart_sales_performance group by 1, 2
+      ) group by 1 order by 2 desc limit 1
+
+  - id: perf_avg_deal_size_by_series  # MISTAKE: averages over lost deals too (their value is 0)
+    sql: select product_series, avg(close_value_usd) as avg_deal_size from marts.fct_opportunities group by 1
+
+  - id: perf_days_to_close_won  # MISTAKE: averages over all closed deals, not won ones
+    sql: select avg(days_to_close) as avg_days from marts.fct_opportunities where is_closed
+
+  - id: perf_lost_deals_west
+    sql: select count(*) from marts.fct_opportunities where deal_stage = 'Lost' and regional_office = 'West'
+
+  - id: perf_win_rate_by_series
+    sql: |
+      select product_series, sum(won_flag) * 1.0 / sum(closed_flag) as win_rate
+      from marts.fct_opportunities group by 1
+
+  - id: perf_won_deals_2017
+    sql: select count(*) as wins from marts.fct_opportunities where is_won and year(close_date) = 2017
+
+  - id: pipe_value_total
+    sql: select sum(pipeline_value_usd) from marts.fct_opportunities
+
+  - id: pipe_value_by_region
+    sql: select regional_office, sum(pipeline_value_usd) as pipeline from marts.fct_opportunities where open_flag = 1 group by 1
+
+  - id: pipe_stale_deals  # MISTAKE: measures age against the real date, so every engaged deal looks stale
+    sql: |
+      select count(*) from marts.fct_opportunities
+      where open_flag = 1 and date_diff('day', engage_date, current_date) > 180
+
+  - id: pipe_top_product
+    sql: |
+      select product_name, sum(pipeline_value_usd) as v
+      from marts.fct_opportunities group by 1 order by 2 desc limit 1
+
+  - id: pipe_open_count
+    sql: select count(*) from marts.fct_opportunities where deal_stage in ('Prospecting', 'Engaging')
+
+  - id: fun_conversion_overall  # correct, as a percentage
+    sql: select 100.0 * avg(converted_flag) as conversion_pct from marts.fct_leads
+
+  - id: fun_conversion_by_source
+    sql: |
+      select lead_source, avg(converted_flag) as rate
+      from marts.fct_leads group by 1 order by 2 desc
+
+  - id: fun_best_source_lead_to_win
+    sql: select lead_source from marts.fct_leads group by 1 order by avg(won_flag) desc limit 1
+
+  - id: fun_referral_leads_2017  # MISTAKE: the stored value is 'Referral', not 'Referrals'
+    sql: |
+      select count(*) from marts.fct_leads
+      where lead_source = 'Referrals' and year(created_date) = 2017
+
+  - id: logo_total  # MISTAKE: counts won deals instead of first wins per account
+    sql: select count(*) as new_logos from marts.fct_opportunities where is_won
+
+  - id: logo_q2_2017  # MISTAKE: counts accounts with any win in Q2, not first wins
+    sql: |
+      select count(distinct account_name) from marts.fct_opportunities
+      where is_won and close_date >= date '2017-04-01' and close_date < date '2017-07-01'
+
+  - id: logo_top_agent
+    sql: |
+      select sales_agent, sum(new_logo_flag) as logos
+      from marts.fct_opportunities group by 1 order by 2 desc limit 1
+
+  - id: logo_by_sector
+    sql: select sector, sum(new_logo_flag) as n from marts.fct_opportunities where new_logo_flag = 1 group by 1
+
+  # logo_top_source: no answer (the naive analyst gave up), scored as a failure

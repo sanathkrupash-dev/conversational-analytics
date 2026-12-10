@@ -18,6 +18,23 @@ erDiagram
 | `dim_products` | product | series, list price |
 | `dim_sales_agents` | agent | manager, regional office |
 
+### Reporting marts (step 2)
+
+Pre-aggregated tables for common questions. The eval answer key is written against these.
+
+| Model | Grain | What it answers |
+|---|---|---|
+| `mart_pipeline` | open opportunity | pipeline value (list price), days in pipeline, age bucket |
+| `mart_conversion_funnel` | lead source × region × lead month | leads → opportunities → won, conversion and win rates |
+| `mart_new_logos` | account | who won each new customer, when, with which product and lead source |
+| `mart_sales_performance` | agent × close quarter | won/lost, revenue, win rate, deal size, days to close; rolls up to manager and region |
+
+Counts in the funnel and performance marts are additive. Rates are per row: after rolling
+up, recompute them from the counts (averaging rates gives wrong answers).
+
+The facts also carry 0/1 flags (`won_flag`, `open_flag`, `new_logo_flag`, ...) and
+`won_value_usd` / `pipeline_value_usd`, so every semantic-layer metric is a plain `SUM`.
+
 ## Definitions
 
 - **Win rate** = won / (won + lost) opportunities.
@@ -25,4 +42,6 @@ erDiagram
 - **Lead conversion rate** = leads with status Converted / all leads.
 - **Pipeline value** = list price of open (Prospecting + Engaging) opportunities. Maven has no expected value for open deals, so list price is the proxy.
 
-These become the metrics in the semantic view and the OSI YAML in step 2.
+- **Today** = 2017-12-31 (`var('as_of_date')`), the last day of the data. Pipeline age and "last quarter" are measured from it.
+
+These are the metrics in the semantic layer: see [semantic-layer.md](semantic-layer.md).

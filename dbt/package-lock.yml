@@ -1,0 +1,5 @@
+packages:
+  - git: https://github.com/Snowflake-Labs/dbt_semantic_view.git
+    name: dbt_semantic_view
+    revision: 9851547dc22a36ea292eb25b4dfb02a6bcc97968
+sha1_hash: daa9af2739765f44f226ec1ff491c4d8be147f2c

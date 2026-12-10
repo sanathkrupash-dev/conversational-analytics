@@ -1,0 +1,121 @@
+version: 2
+# Pre-aggregated reporting marts. They answer the common questions directly and are
+# what the eval golden answers are computed from (evals/golden_questions.yml).
+models:
+  - name: mart_pipeline
+    description: >
+      Open pipeline. One row per open opportunity (Prospecting or Engaging).
+      Pipeline value is the product list price, because Maven has no expected value for open deals.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: deal_stage
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Prospecting, Engaging]
+      - name: pipeline_value_usd
+        description: List price of the product on the deal (USD).
+        data_tests: [not_null]
+      - name: days_in_pipeline
+        description: Days from engage date to as_of_date. Null for Prospecting deals (not engaged yet).
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 1000}
+      - name: pipeline_age_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Not engaged yet', '0-90 days', '91-180 days', 'Over 180 days']
+      - name: is_account_unknown
+        description: True when the CRM has no account on the deal yet (common for early-stage deals).
+
+  - name: mart_conversion_funnel
+    description: >
+      Lead to opportunity to won funnel by lead source, region and lead-created month.
+      Counts are additive. Rates are per row: recompute them from the counts after rolling up.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [lead_source, regional_office, lead_created_month]
+    columns:
+      - name: lead_source
+        data_tests: [not_null]
+      - name: regional_office
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Central, East, West]
+      - name: leads
+        description: Leads created.
+      - name: opportunities
+        description: Leads that converted into an opportunity.
+      - name: won_deals
+        description: Converted leads whose opportunity was won.
+      - name: lead_conversion_rate
+        description: opportunities / leads.
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: win_rate
+        description: won / (won + lost). Open opportunities are excluded.
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: lead_to_win_rate
+        description: won_deals / leads.
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: mart_new_logos
+    description: One row per new logo (an account's first won deal), with the agent, product and lead source behind it.
+    columns:
+      - name: account_name
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_opportunities')
+                field: opportunity_id
+      - name: first_won_date
+        data_tests: [not_null]
+      - name: lead_source
+        description: Channel of the lead that became this deal.
+        data_tests: [not_null]
+
+  - name: mart_sales_performance
+    description: >
+      Closed-deal performance per sales agent per close quarter, with manager and regional office,
+      so it rolls up to team and region. Recompute rates and averages from the additive columns.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sales_agent, close_quarter]
+    columns:
+      - name: sales_agent
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_agents')
+                field: sales_agent
+      - name: manager
+        data_tests: [not_null]
+      - name: close_quarter
+        description: First day of the quarter the deals closed in.
+        data_tests: [not_null]
+      - name: revenue_usd
+        description: Sum of close value of won deals (USD).
+      - name: win_rate
+        description: won_deals / closed_deals.
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: avg_deal_size_usd
+        description: revenue_usd / won_deals.
+      - name: avg_days_to_close
+        description: total_days_to_close / closed_deals.

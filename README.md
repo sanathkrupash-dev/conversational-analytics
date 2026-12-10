@@ -26,15 +26,15 @@ flowchart LR
     BOT <--> U((Employee))
 ```
 
-Details: [docs/architecture.md](docs/architecture.md) · Data model: [docs/data-model.md](docs/data-model.md)
+Details: [architecture](docs/architecture.md) · [data model](docs/data-model.md) · [semantic layer](docs/semantic-layer.md) · [evals](docs/evals.md)
 
 ## Status
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Repo, data, dbt on DuckDB, accounts | Done |
-| 2 | dbt marts, OSI metrics, Snowflake semantic views | Planned |
-| 3 | Cortex Analyst + Cortex Search behind a Slack bot | Planned |
+| 2 | dbt marts, OSI metrics, semantic view definitions, automated evals | Done (local) |
+| 3 | Snowflake, Cortex Analyst + Cortex Search behind a Slack bot, evals on Cortex | Planned |
 | 4 | Write-up and demo | Planned |
 
 Full plan: [docs/plan.md](docs/plan.md)
@@ -48,7 +48,9 @@ make setup     # virtualenv + dbt Core + DuckDB
 # download the Maven CRM zip to data/crm_sales_opportunities.zip
 # (see dbt/seeds/maven_crm/README.md)
 make data      # unzip CSVs + generate synthetic leads and call notes
-make build     # dbt seed + run + test on DuckDB
+make build     # dbt seed + run + test on DuckDB (also writes the Ossie document)
+make validate  # check the semantic layer against the marts
+make evals     # eval self-check; `make evals-demo` scores a flawed analyst
 make docs      # lineage and model docs at http://localhost:8080
 ```
 
@@ -59,10 +61,15 @@ dbt/
   models/staging/        cleaned 1:1 views of each source
   models/intermediate/   deal flags and new-logo logic
   models/marts/          facts and dimensions the semantic view sits on
+  models/marts/reporting/  pipeline, funnel, new logos, rep performance
+  models/marts/_semantic_models.yml  metrics (exported as Apache Ossie)
+  models/semantic/       Snowflake semantic view (Snowflake only)
   seeds/maven_crm/       Maven CSVs (downloaded, not committed)
   seeds/synthetic/       generated leads and call notes (not committed)
   tests/                 custom data tests
 scripts/generate_synthetic.py   deterministic synthetic layer
+scripts/validate_semantic_layer.py  local checks of the semantic layer
+evals/                   golden questions, expected answers, scorer
 docs/                    plan, architecture, data model, account setup
 ```
 

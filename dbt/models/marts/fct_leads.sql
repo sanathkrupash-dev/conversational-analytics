@@ -19,7 +19,10 @@ select
     o.deal_stage                                as opportunity_stage,
     coalesce(o.is_won, false)                   as is_won,
     coalesce(o.is_new_logo_win, false)          as is_new_logo_win,
-    o.close_value_usd
+    o.close_value_usd,
+    case when l.lead_status = 'Converted' then 1 else 0 end      as converted_flag,
+    case when o.is_won then 1 else 0 end                         as won_flag,
+    case when o.is_new_logo_win then 1 else 0 end                as new_logo_flag
 from {{ ref('stg_synthetic__leads') }} l
 left join {{ ref('int_opportunities_enriched') }} o on l.opportunity_id = o.opportunity_id
 left join {{ ref('stg_crm__accounts') }} a on l.company_name = a.account_name

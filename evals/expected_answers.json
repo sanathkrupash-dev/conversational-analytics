@@ -1,0 +1,464 @@
+{
+ "fun_best_source_lead_to_win": {
+  "columns": [
+   "lead_source",
+   "lead_to_win_rate"
+  ],
+  "rows": [
+   [
+    "referral",
+    0.5609756097560976
+   ]
+  ]
+ },
+ "fun_conversion_by_source": {
+  "columns": [
+   "lead_source",
+   "lead_conversion_rate"
+  ],
+  "rows": [
+   [
+    "referral",
+    0.851490514905149
+   ],
+   [
+    "partner",
+    0.8071146245059289
+   ],
+   [
+    "outbound - sdr",
+    0.6421955403087478
+   ],
+   [
+    "event / trade show",
+    0.6085319949811794
+   ],
+   [
+    "inbound - website",
+    0.5831113478955781
+   ],
+   [
+    "webinar",
+    0.4522167487684729
+   ],
+   [
+    "paid search",
+    0.4243498817966903
+   ]
+  ]
+ },
+ "fun_conversion_overall": {
+  "columns": [
+   "lead_conversion_rate"
+  ],
+  "rows": [
+   [
+    0.625
+   ]
+  ]
+ },
+ "fun_referral_leads_2017": {
+  "columns": [
+   "leads"
+  ],
+  "rows": [
+   [
+    1645.0
+   ]
+  ]
+ },
+ "logo_by_sector": {
+  "columns": [
+   "sector",
+   "new_logos"
+  ],
+  "rows": [
+   [
+    "finance",
+    8.0
+   ],
+   [
+    "retail",
+    17.0
+   ],
+   [
+    "telecommunications",
+    6.0
+   ],
+   [
+    "medical",
+    12.0
+   ],
+   [
+    "entertainment",
+    6.0
+   ],
+   [
+    "software",
+    7.0
+   ],
+   [
+    "marketing",
+    8.0
+   ],
+   [
+    "employment",
+    4.0
+   ],
+   [
+    "technology",
+    12.0
+   ],
+   [
+    "services",
+    5.0
+   ]
+  ]
+ },
+ "logo_q2_2017": {
+  "columns": [
+   "new_logos"
+  ],
+  "rows": [
+   [
+    1.0
+   ]
+  ]
+ },
+ "logo_top_agent": {
+  "columns": [
+   "sales_agent",
+   "new_logos"
+  ],
+  "rows": [
+   [
+    "anna snelling",
+    8.0
+   ]
+  ]
+ },
+ "logo_top_source": {
+  "columns": [
+   "lead_source",
+   "new_logos"
+  ],
+  "rows": [
+   [
+    "referral",
+    27.0
+   ]
+  ]
+ },
+ "logo_total": {
+  "columns": [
+   "new_logos"
+  ],
+  "rows": [
+   [
+    85.0
+   ]
+  ]
+ },
+ "perf_avg_deal_size_by_series": {
+  "columns": [
+   "product_series",
+   "avg_deal_size"
+  ],
+  "rows": [
+   [
+    "mg",
+    1561.9592259847961
+   ],
+   [
+    "gtk",
+    26707.466666666667
+   ],
+   [
+    "gtx",
+    2645.809438040346
+   ]
+  ]
+ },
+ "perf_best_manager_win_rate": {
+  "columns": [
+   "manager",
+   "win_rate"
+  ],
+  "rows": [
+   [
+    "cara losch",
+    0.6442953020134228
+   ]
+  ]
+ },
+ "perf_days_to_close_won": {
+  "columns": [
+   "avg_days_to_close"
+  ],
+  "rows": [
+   [
+    51.781972628598396
+   ]
+  ]
+ },
+ "perf_lost_deals_west": {
+  "columns": [
+   "lost_deals"
+  ],
+  "rows": [
+   [
+    811.0
+   ]
+  ]
+ },
+ "perf_top5_agents_q4": {
+  "columns": [
+   "sales_agent",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "darcel schlecht",
+    357666.0
+   ],
+   [
+    "vicki laflamme",
+    139082.0
+   ],
+   [
+    "kary hendrixson",
+    129543.0
+   ],
+   [
+    "james ascencio",
+    124938.0
+   ],
+   [
+    "reed clapper",
+    123580.0
+   ]
+  ]
+ },
+ "perf_top_agent_revenue": {
+  "columns": [
+   "sales_agent",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "darcel schlecht",
+    1153214.0
+   ]
+  ]
+ },
+ "perf_win_rate_by_region": {
+  "columns": [
+   "regional_office",
+   "win_rate"
+  ],
+  "rows": [
+   [
+    "east",
+    0.6302475780409041
+   ],
+   [
+    "central",
+    0.6255760368663594
+   ],
+   [
+    "west",
+    0.6393952867941307
+   ]
+  ]
+ },
+ "perf_win_rate_by_series": {
+  "columns": [
+   "product_series",
+   "win_rate"
+  ],
+  "rows": [
+   [
+    "gtk",
+    0.6
+   ],
+   [
+    "gtx",
+    0.6339346882849966
+   ],
+   [
+    "mg",
+    0.6272214997832684
+   ]
+  ]
+ },
+ "perf_win_rate_overall": {
+  "columns": [
+   "win_rate"
+  ],
+  "rows": [
+   [
+    0.6315005215318135
+   ]
+  ]
+ },
+ "perf_won_deals_2017": {
+  "columns": [
+   "won_deals"
+  ],
+  "rows": [
+   [
+    4238.0
+   ]
+  ]
+ },
+ "pipe_open_count": {
+  "columns": [
+   "open_opportunities"
+  ],
+  "rows": [
+   [
+    2089.0
+   ]
+  ]
+ },
+ "pipe_stale_deals": {
+  "columns": [
+   "stale_deals"
+  ],
+  "rows": [
+   [
+    730.0
+   ]
+  ]
+ },
+ "pipe_top_product": {
+  "columns": [
+   "product_name",
+   "pipeline_value"
+  ],
+  "rows": [
+   [
+    "gtx pro",
+    1605393.0
+   ]
+  ]
+ },
+ "pipe_value_by_region": {
+  "columns": [
+   "regional_office",
+   "pipeline_value"
+  ],
+  "rows": [
+   [
+    "central",
+    1898408.0
+   ],
+   [
+    "east",
+    1069586.0
+   ],
+   [
+    "west",
+    1998221.0
+   ]
+  ]
+ },
+ "pipe_value_total": {
+  "columns": [
+   "pipeline_value"
+  ],
+  "rows": [
+   [
+    4966215.0
+   ]
+  ]
+ },
+ "rev_by_manager": {
+  "columns": [
+   "manager",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "cara losch",
+    1130049.0
+   ],
+   [
+    "rocco neubert",
+    1960545.0
+   ],
+   [
+    "dustin brinkmann",
+    1094363.0
+   ],
+   [
+    "summer sewald",
+    1964750.0
+   ],
+   [
+    "melvin marxen",
+    2251930.0
+   ],
+   [
+    "celia rouche",
+    1603897.0
+   ]
+  ]
+ },
+ "rev_by_quarter_2017": {
+  "columns": [
+   "close_quarter",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "2017-01-01",
+    1134672.0
+   ],
+   [
+    "2017-04-01",
+    3086111.0
+   ],
+   [
+    "2017-07-01",
+    2982255.0
+   ],
+   [
+    "2017-10-01",
+    2802496.0
+   ]
+  ]
+ },
+ "rev_region_last_quarter": {
+  "columns": [
+   "regional_office",
+   "revenue"
+  ],
+  "rows": [
+   [
+    "west",
+    989861.0
+   ]
+  ]
+ },
+ "rev_share_gtx": {
+  "columns": [
+   "gtx_share"
+  ],
+  "rows": [
+   [
+    0.7340704654044452
+   ]
+  ]
+ },
+ "rev_total": {
+  "columns": [
+   "revenue"
+  ],
+  "rows": [
+   [
+    10005534.0
+   ]
+  ]
+ }
+}
