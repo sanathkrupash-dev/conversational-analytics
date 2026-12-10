@@ -1,4 +1,4 @@
-# Case study: conversational analytics on a governed semantic layer, for $0
+# Case study: conversational analytics on a governed semantic layer
 
 *A learning project, built and run in December 2026 on a Snowflake trial, a free LLM tier and
 a free Slack workspace.*
