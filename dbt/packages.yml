@@ -1,0 +1,5 @@
+packages:
+  # Snowflake semantic view materialization (models/semantic/sv_sales.sql).
+  # Pinned by git tag so `dbt deps` does not depend on the dbt Hub. Install with `make deps`.
+  - git: "https://github.com/Snowflake-Labs/dbt_semantic_view.git"
+    revision: v1.0.6

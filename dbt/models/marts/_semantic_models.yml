@@ -1,0 +1,264 @@
+# dbt semantic layer (MetricFlow) definitions.
+#
+# This is the single source of the business metrics. dbt Core 1.12 turns this file into an
+# Apache Ossie (OSI) document at target/osi_document.json on every `dbt parse` / `dbt build`.
+# In step 3, macros/publish_semantic_view.sql loads that document into Snowflake as a
+# semantic view (SYSTEM$CREATE_SEMANTIC_VIEW_FROM_OSSIE_YAML).
+#
+# Rules that keep the Ossie export loadable by Snowflake (Ossie spec 0.1.1):
+#   - name each entity after its key column
+#   - no metric filters that reach into other tables; use CASE expressions in measures instead
+#   - no cumulative/window metrics
+semantic_models:
+  - name: opportunities
+    description: >
+      Sales opportunities (deals). One row per deal, from first contact to won or lost.
+      Open deals are in stage Prospecting or Engaging.
+    model: ref('fct_opportunities')
+    defaults:
+      agg_time_dimension: close_date
+    entities:
+      - name: opportunity_id
+        type: primary
+      - name: sales_agent
+        type: foreign
+      - name: product_name
+        type: foreign
+      - name: account_name
+        type: foreign
+    dimensions:
+      - name: deal_stage
+        type: categorical
+        description: Prospecting, Engaging, Won or Lost.
+      - name: close_date
+        type: time
+        description: Date the deal was won or lost. Empty for open deals.
+        type_params:
+          time_granularity: day
+      - name: engage_date
+        type: time
+        description: Date the agent first engaged the prospect. Empty for Prospecting deals.
+        type_params:
+          time_granularity: day
+    measures:
+      - name: opportunity_count
+        description: Number of opportunities in any stage.
+        agg: count
+        expr: opportunity_id
+        agg_time_dimension: engage_date
+      - name: won_deal_count
+        description: Number of won deals.
+        agg: sum
+        expr: won_flag
+      - name: lost_deal_count
+        description: Number of lost deals.
+        agg: sum
+        expr: lost_flag
+      - name: closed_deal_count
+        description: Number of closed deals (won plus lost).
+        agg: sum
+        expr: closed_flag
+      - name: won_revenue_total
+        description: Close value of won deals in USD.
+        agg: sum
+        expr: won_value_usd
+      - name: new_logo_count
+        description: Won deals that were the account's first ever win.
+        agg: sum
+        expr: new_logo_flag
+      - name: open_opportunity_count
+        description: Number of open deals (Prospecting or Engaging).
+        agg: sum
+        expr: open_flag
+        agg_time_dimension: engage_date
+      - name: pipeline_value_total
+        description: List price of open deals in USD (Maven has no expected value for open deals).
+        agg: sum
+        expr: pipeline_value_usd
+        agg_time_dimension: engage_date
+      - name: days_to_close_total
+        description: Sum of days from engage to close, over closed deals.
+        agg: sum
+        expr: days_to_close
+
+  - name: leads
+    description: >
+      Marketing and sales leads (synthetic). One row per lead. A converted lead became an opportunity;
+      the opportunity's outcome is carried on the lead.
+    model: ref('fct_leads')
+    defaults:
+      agg_time_dimension: created_date
+    entities:
+      - name: lead_id
+        type: primary
+    # No sales_agent entity here on purpose: the Ossie export would also join leads to
+    # opportunities on sales_agent (a many-to-many fan-out). Agent and region are plain
+    # dimensions on the lead instead.
+    dimensions:
+      - name: lead_owner
+        type: categorical
+        expr: sales_agent
+        description: Sales agent the lead is assigned to.
+      - name: lead_region
+        type: categorical
+        expr: regional_office
+        description: Regional office of the agent the lead is assigned to (Central, East or West).
+      - name: lead_source
+        type: categorical
+        description: Channel the lead came from, such as Referral, Partner, Paid Search or Inbound - Website.
+      - name: lead_status
+        type: categorical
+        description: Converted, Open, Nurturing or Disqualified.
+      - name: created_date
+        type: time
+        description: Date the lead was created.
+        type_params:
+          time_granularity: day
+    measures:
+      - name: lead_count
+        description: Number of leads.
+        agg: count
+        expr: lead_id
+      - name: converted_lead_count
+        description: Leads that converted into an opportunity.
+        agg: sum
+        expr: converted_flag
+      - name: lead_won_count
+        description: Leads whose opportunity was won.
+        agg: sum
+        expr: won_flag
+      - name: lead_new_logo_count
+        description: Leads whose opportunity became a new logo (the account's first win).
+        agg: sum
+        expr: new_logo_flag
+
+  - name: sales_agents
+    description: Sales agents with their manager and regional office (Central, East, West).
+    model: ref('dim_sales_agents')
+    entities:
+      - name: sales_agent
+        type: primary
+    dimensions:
+      - name: manager
+        type: categorical
+        description: Sales manager the agent reports to.
+      - name: regional_office
+        type: categorical
+        description: Regional office (Central, East or West).
+
+  - name: products
+    description: Products sold, grouped into series (GTX, MG, GTK).
+    model: ref('dim_products')
+    entities:
+      - name: product_name
+        type: primary
+    dimensions:
+      - name: product_series
+        type: categorical
+        description: Product series (GTX, MG or GTK).
+
+  - name: accounts
+    description: Customer and prospect companies.
+    model: ref('dim_accounts')
+    entities:
+      - name: account_name
+        type: primary
+    dimensions:
+      - name: sector
+        type: categorical
+        description: Industry sector of the account, such as retail, medical or technology.
+      - name: office_location
+        type: categorical
+        description: Country of the account's head office.
+
+metrics:
+  - name: opportunities
+    label: Opportunities
+    description: Number of sales opportunities in any stage.
+    type: simple
+    type_params: {measure: opportunity_count}
+  - name: won_deals
+    label: Won deals
+    description: Number of deals won.
+    type: simple
+    type_params: {measure: won_deal_count}
+  - name: lost_deals
+    label: Lost deals
+    description: Number of deals lost.
+    type: simple
+    type_params: {measure: lost_deal_count}
+  - name: closed_deals
+    label: Closed deals
+    description: Won plus lost deals.
+    type: simple
+    type_params: {measure: closed_deal_count}
+  - name: revenue
+    label: Revenue (USD)
+    description: Total close value of won deals, in USD. Also called bookings or sales.
+    type: simple
+    type_params: {measure: won_revenue_total}
+  - name: new_logos
+    label: New logos
+    description: Number of new customers won, counted on the account's first won deal.
+    type: simple
+    type_params: {measure: new_logo_count}
+  - name: open_opportunities
+    label: Open opportunities
+    description: Deals still in Prospecting or Engaging.
+    type: simple
+    type_params: {measure: open_opportunity_count}
+  - name: pipeline_value
+    label: Pipeline value (USD)
+    description: List price of open deals, in USD.
+    type: simple
+    type_params: {measure: pipeline_value_total}
+  - name: total_days_to_close
+    label: Total days to close
+    description: Sum of days from engage to close over closed deals. Helper for average days to close.
+    type: simple
+    type_params: {measure: days_to_close_total}
+  - name: win_rate
+    label: Win rate
+    description: Won deals divided by closed (won plus lost) deals. Open deals are excluded.
+    type: ratio
+    type_params: {numerator: won_deals, denominator: closed_deals}
+  - name: avg_deal_size
+    label: Average deal size (USD)
+    description: Revenue divided by won deals.
+    type: ratio
+    type_params: {numerator: revenue, denominator: won_deals}
+  - name: avg_days_to_close
+    label: Average days to close
+    description: Average days from engage date to close date, over closed deals.
+    type: ratio
+    type_params: {numerator: total_days_to_close, denominator: closed_deals}
+  - name: leads
+    label: Leads
+    description: Number of leads created.
+    type: simple
+    type_params: {measure: lead_count}
+  - name: converted_leads
+    label: Converted leads
+    description: Leads that became an opportunity.
+    type: simple
+    type_params: {measure: converted_lead_count}
+  - name: leads_won
+    label: Leads won
+    description: Leads whose opportunity was won.
+    type: simple
+    type_params: {measure: lead_won_count}
+  - name: lead_new_logos
+    label: New logos from leads
+    description: Leads whose opportunity was the account's first win. Use to split new logos by lead source.
+    type: simple
+    type_params: {measure: lead_new_logo_count}
+  - name: lead_conversion_rate
+    label: Lead conversion rate
+    description: Converted leads divided by all leads.
+    type: ratio
+    type_params: {numerator: converted_leads, denominator: leads}
+  - name: lead_to_win_rate
+    label: Lead to win rate
+    description: Leads whose opportunity was won, divided by all leads.
+    type: ratio
+    type_params: {numerator: leads_won, denominator: leads}

@@ -14,6 +14,10 @@ clean-targets: ["target", "dbt_packages"]
 flags:
   send_anonymous_usage_stats: false
 
+vars:
+  # The dataset ends on this day. Pipeline ageing and "this year" are measured from it.
+  as_of_date: "2017-12-31"
+
 models:
   conversational_analytics:
     staging:
@@ -25,6 +29,10 @@ models:
     marts:
       +materialized: table
       +schema: marts
+    semantic:
+      # Snowflake semantic view (dbt_semantic_view package). Only built on Snowflake.
+      +enabled: "{{ target.type == 'snowflake' }}"
+      +schema: semantic
 
 seeds:
   conversational_analytics:

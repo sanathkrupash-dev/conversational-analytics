@@ -1,0 +1,318 @@
+# Golden question set for the conversational analytics evals.
+#
+# Each case is a business question an employee might ask in Slack, plus the SQL that
+# gives the right answer from the dbt marts. The SQL is the "answer key": it is written
+# by hand against the reporting marts, independent of the semantic layer, so the evals
+# test the semantic layer + Cortex Analyst, not themselves.
+#
+# Fields
+#   id           stable id, never reused
+#   question     the question exactly as a user would type it
+#   category     pipeline | funnel | new_logos | performance | revenue
+#   difficulty   easy (one metric, no filter) | medium (filter or group) | hard (nuance a model can get wrong)
+#   golden_sql   ANSI SQL on the marts schema; runs on DuckDB and Snowflake
+#   compare      how to score a candidate answer:
+#                  match: [column indexes of the golden result that must appear] (default: all)
+#                  order_matters: true for "top N" / "highest first" (default false)
+#                  rel_tol: relative tolerance for numbers (default 0.005 = 0.5%)
+#   notes        why the question is here / what a wrong answer usually looks like
+#
+# Dates: the data ends 2017-12-31, so "this year" = 2017 and "last quarter" = Q4 2017.
+# Expected answers are frozen in evals/expected_answers.json by `make evals-freeze`.
+
+version: 1
+cases:
+  # ---------------- revenue ----------------
+  - id: rev_total
+    question: What is our total revenue from won deals?
+    category: revenue
+    difficulty: easy
+    golden_sql: select sum(revenue_usd) as revenue from marts.mart_sales_performance
+
+  - id: rev_by_quarter_2017
+    question: Show revenue by quarter for 2017.
+    category: revenue
+    difficulty: medium
+    golden_sql: |
+      select close_quarter, sum(revenue_usd) as revenue
+      from marts.mart_sales_performance
+      where close_quarter >= date '2017-01-01' and close_quarter < date '2018-01-01'
+      group by close_quarter
+      order by close_quarter
+    compare: {order_matters: true}
+
+  - id: rev_share_gtx
+    question: What share of revenue came from the GTX product series?
+    category: revenue
+    difficulty: hard
+    golden_sql: |
+      select sum(case when product_series = 'GTX' then won_value_usd else 0 end) / sum(won_value_usd) as gtx_share
+      from marts.fct_opportunities
+    notes: Ratio of two filtered sums. Common mistakes are returning the GTX revenue instead of the share, or counting deals.
+
+  - id: rev_by_manager
+    question: How much revenue did each sales manager's team bring in?
+    category: revenue
+    difficulty: medium
+    golden_sql: |
+      select manager, sum(revenue_usd) as revenue
+      from marts.mart_sales_performance
+      group by manager
+
+  - id: rev_region_last_quarter
+    question: Which region had the most revenue last quarter?
+    category: revenue
+    difficulty: hard
+    golden_sql: |
+      select regional_office, sum(revenue_usd) as revenue
+      from marts.mart_sales_performance
+      where close_quarter = date '2017-10-01'
+      group by regional_office
+      order by revenue desc
+      limit 1
+    compare: {match: [0]}
+    notes: '"Last quarter" must resolve to Q4 2017 (the data ends 2017-12-31), not the real calendar. West only narrowly beats Central.'
+
+  # ---------------- performance ----------------
+  - id: perf_win_rate_overall
+    question: What is our overall win rate?
+    category: performance
+    difficulty: easy
+    golden_sql: |
+      select sum(won_deals) * 1.0 / sum(closed_deals) as win_rate
+      from marts.mart_sales_performance
+    notes: Win rate excludes open deals. Dividing by all opportunities gives a wrong, lower number.
+
+  - id: perf_win_rate_by_region
+    question: What is the win rate for each regional office?
+    category: performance
+    difficulty: medium
+    golden_sql: |
+      select regional_office, sum(won_deals) * 1.0 / sum(closed_deals) as win_rate
+      from marts.mart_sales_performance
+      group by regional_office
+    notes: Must recompute from counts. Averaging per-agent win rates gives slightly wrong numbers.
+
+  - id: perf_top_agent_revenue
+    question: Which sales agent generated the most revenue?
+    category: performance
+    difficulty: easy
+    golden_sql: |
+      select sales_agent, sum(revenue_usd) as revenue
+      from marts.mart_sales_performance
+      group by sales_agent
+      order by revenue desc
+      limit 1
+    compare: {match: [0]}
+
+  - id: perf_top5_agents_q4
+    question: Who were the top 5 sales reps by revenue in Q4 2017?
+    category: performance
+    difficulty: medium
+    golden_sql: |
+      select sales_agent, sum(revenue_usd) as revenue
+      from marts.mart_sales_performance
+      where close_quarter = date '2017-10-01'
+      group by sales_agent
+      order by revenue desc
+      limit 5
+    compare: {match: [0], order_matters: true}
+
+  - id: perf_best_manager_win_rate
+    question: Which manager's team has the highest win rate?
+    category: performance
+    difficulty: hard
+    golden_sql: |
+      select manager, sum(won_deals) * 1.0 / sum(closed_deals) as win_rate
+      from marts.mart_sales_performance
+      group by manager
+      order by win_rate desc
+      limit 1
+    compare: {match: [0]}
+    notes: The top two managers are within 0.1 points. Averaging per-agent win rates is the wrong method but happens to pick the same manager here, a reminder that evals score answers, not methods.
+
+  - id: perf_avg_deal_size_by_series
+    question: What is the average deal size for each product series?
+    category: performance
+    difficulty: medium
+    golden_sql: |
+      select product_series, sum(won_value_usd) / sum(won_flag) as avg_deal_size
+      from marts.fct_opportunities
+      group by product_series
+    notes: Average over won deals only. Averaging close value over all deals (lost deals are 0) is wrong.
+
+  - id: perf_days_to_close_won
+    question: On average, how many days does it take to close a won deal?
+    category: performance
+    difficulty: hard
+    golden_sql: |
+      select avg(days_to_close) as avg_days_to_close
+      from marts.fct_opportunities
+      where deal_stage = 'Won'
+    notes: The avg_days_to_close metric covers all closed deals; this question asks about won deals only.
+
+  - id: perf_lost_deals_west
+    question: How many deals did agents in the West office lose?
+    category: performance
+    difficulty: medium
+    golden_sql: |
+      select sum(lost_deals) as lost_deals
+      from marts.mart_sales_performance
+      where regional_office = 'West'
+
+  - id: perf_win_rate_by_series
+    question: What is the win rate for each product series?
+    category: performance
+    difficulty: medium
+    golden_sql: |
+      select product_series, sum(won_flag) * 1.0 / sum(closed_flag) as win_rate
+      from marts.fct_opportunities
+      group by product_series
+
+  - id: perf_won_deals_2017
+    question: How many deals did we win in 2017?
+    category: performance
+    difficulty: easy
+    golden_sql: |
+      select sum(won_deals) as won_deals
+      from marts.mart_sales_performance
+      where close_quarter >= date '2017-01-01' and close_quarter < date '2018-01-01'
+
+  # ---------------- pipeline ----------------
+  - id: pipe_value_total
+    question: What is the total value of our open pipeline?
+    category: pipeline
+    difficulty: easy
+    golden_sql: select sum(pipeline_value_usd) as pipeline_value from marts.mart_pipeline
+
+  - id: pipe_value_by_region
+    question: Break down open pipeline value by region.
+    category: pipeline
+    difficulty: medium
+    golden_sql: |
+      select regional_office, sum(pipeline_value_usd) as pipeline_value
+      from marts.mart_pipeline
+      group by regional_office
+
+  - id: pipe_stale_deals
+    question: How many open deals have been engaged for more than 180 days?
+    category: pipeline
+    difficulty: hard
+    golden_sql: |
+      select count(*) as stale_deals
+      from marts.mart_pipeline
+      where days_in_pipeline > 180
+    notes: Needs the dataset end date (2017-12-31) as "today". Using the real current date makes every deal stale.
+
+  - id: pipe_top_product
+    question: Which product has the largest open pipeline value?
+    category: pipeline
+    difficulty: medium
+    golden_sql: |
+      select product_name, sum(pipeline_value_usd) as pipeline_value
+      from marts.mart_pipeline
+      group by product_name
+      order by pipeline_value desc
+      limit 1
+    compare: {match: [0]}
+
+  - id: pipe_open_count
+    question: How many opportunities are still open?
+    category: pipeline
+    difficulty: easy
+    golden_sql: select count(*) as open_opportunities from marts.mart_pipeline
+
+  # ---------------- funnel ----------------
+  - id: fun_conversion_overall
+    question: What is our lead conversion rate?
+    category: funnel
+    difficulty: easy
+    golden_sql: |
+      select sum(opportunities) * 1.0 / sum(leads) as lead_conversion_rate
+      from marts.mart_conversion_funnel
+
+  - id: fun_conversion_by_source
+    question: Rank lead sources by conversion rate, highest first.
+    category: funnel
+    difficulty: medium
+    golden_sql: |
+      select lead_source, sum(opportunities) * 1.0 / sum(leads) as lead_conversion_rate
+      from marts.mart_conversion_funnel
+      group by lead_source
+      order by lead_conversion_rate desc
+    compare: {order_matters: true}
+
+  - id: fun_best_source_lead_to_win
+    question: Which lead source has the best lead-to-win rate?
+    category: funnel
+    difficulty: medium
+    golden_sql: |
+      select lead_source, sum(won_deals) * 1.0 / sum(leads) as lead_to_win_rate
+      from marts.mart_conversion_funnel
+      group by lead_source
+      order by lead_to_win_rate desc
+      limit 1
+    compare: {match: [0]}
+
+  - id: fun_referral_leads_2017
+    question: How many leads came from referrals in 2017?
+    category: funnel
+    difficulty: medium
+    golden_sql: |
+      select sum(leads) as leads
+      from marts.mart_conversion_funnel
+      where lead_source = 'Referral'
+        and lead_created_month >= date '2017-01-01' and lead_created_month < date '2018-01-01'
+    notes: The stored value is "Referral" (singular); the model has to map "referrals" to it.
+
+  # ---------------- new logos ----------------
+  - id: logo_total
+    question: How many new logos have we won?
+    category: new_logos
+    difficulty: easy
+    golden_sql: select count(*) as new_logos from marts.mart_new_logos
+    notes: A new logo is an account's first win. Counting all won deals (thousands) is the classic mistake.
+
+  - id: logo_q2_2017
+    question: How many new customers did we win in Q2 2017?
+    category: new_logos
+    difficulty: hard
+    golden_sql: |
+      select count(*) as new_logos
+      from marts.mart_new_logos
+      where first_won_quarter = date '2017-04-01'
+    notes: Almost every account was first won in March 2017, when closed deals start, so the answer is small. Counting accounts with any win in Q2 gives a large wrong number.
+
+  - id: logo_top_agent
+    question: Which sales agent has landed the most new logos?
+    category: new_logos
+    difficulty: medium
+    golden_sql: |
+      select sales_agent, count(*) as new_logos
+      from marts.mart_new_logos
+      group by sales_agent
+      order by new_logos desc
+      limit 1
+    compare: {match: [0]}
+
+  - id: logo_by_sector
+    question: How many new logos did we win in each sector?
+    category: new_logos
+    difficulty: medium
+    golden_sql: |
+      select sector, count(*) as new_logos
+      from marts.mart_new_logos
+      group by sector
+
+  - id: logo_top_source
+    question: Which lead source produced the most new logos?
+    category: new_logos
+    difficulty: hard
+    golden_sql: |
+      select lead_source, count(*) as new_logos
+      from marts.mart_new_logos
+      group by lead_source
+      order by new_logos desc
+      limit 1
+    compare: {match: [0]}
+    notes: Needs leads joined to new-logo wins. In the semantic view this is leads + lead outcome, a two-hop question.
