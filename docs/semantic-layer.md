@@ -88,6 +88,10 @@ These came from inspecting `target/osi_document.json` and Snowflake's
   `opportunity_id` and `lead_id` (real fields) loaded.
   [`prepare_ossie_for_snowflake.py`](../scripts/prepare_ossie_for_snowflake.py) rewrites the
   formulas to `SUM(leads.converted_lead_count)` before publishing; same numbers, and it loads.
+- **In the Ossie view, metrics have no table prefix.** `SV_SALES` exposes `opportunities.revenue`;
+  `SV_SALES_OSSIE` exposes view-level `revenue`, because Ossie metrics are model-level. Dimensions
+  keep their table prefix in both (`sales_agents.regional_office`), and standard SQL
+  (`AGG(revenue)`) works the same on both.
 - **Snowflake accepts Ossie spec 0.1.1**, which is what dbt-core 1.12 writes. Converters
   built from `apache/ossie` main emit a newer draft that Snowflake rejects.
 

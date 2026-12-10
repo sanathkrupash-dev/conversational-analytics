@@ -74,12 +74,17 @@ def main():
     metric_table = {m["name"]: re.search(r"\b([a-z_]+)\.[a-z_]+", m["expression"]["dialects"][0]["expression"]).group(1)
                     for m in model["metrics"]}
 
+    # SV_SALES scopes each metric to a table (opportunities.revenue). The Ossie loader creates
+    # Ossie's model-level metrics as view-level metrics, referenced by bare name (revenue).
+    def metric_ref(view: str, name: str) -> str:
+        return name if view.endswith("_OSSIE") else f"{metric_table[name]}.{name}"
+
     print("2. Every metric through each semantic view equals the marts")
     for v in (x for x in VIEWS if x in found):
         fq = f"{db}.SEMANTIC.{v}"
         for name, mart_sql in sorted(MART_CHECKS.items()):
             def one(name=name, mart_sql=mart_sql, fq=fq, v=v):
-                got = scalar(wh, f"select * from semantic_view({fq} metrics {metric_table[name]}.{name})")
+                got = scalar(wh, f"select * from semantic_view({fq} metrics {metric_ref(v, name)})")
                 want = scalar(wh, mart_sql)
                 ok = got is not None and math.isclose(float(got), float(want), rel_tol=1e-6)
                 check(ok, f"{v}.{name} = {float(got or 0):,.4f} (marts: {float(want):,.4f})")
@@ -91,7 +96,7 @@ def main():
     for v in (x for x in VIEWS if x in found):
         fq = f"{db}.SEMANTIC.{v}"
         forms = {
-            "SEMANTIC_VIEW()": f"select * from semantic_view({fq} dimensions sales_agents.regional_office metrics opportunities.revenue)",
+            "SEMANTIC_VIEW()": f"select * from semantic_view({fq} dimensions sales_agents.regional_office metrics {metric_ref(v, 'revenue')})",
             "standard SQL": f"select regional_office, agg(revenue) from {fq} group by regional_office",
         }
         for form, sql in forms.items():
@@ -113,6 +118,7 @@ def main():
 
     failed = [m for ok, m in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed.")
+    wh.con.close()
     sys.exit(1 if failed else 0)
 
 
