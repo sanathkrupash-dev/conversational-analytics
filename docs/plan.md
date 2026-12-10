@@ -67,14 +67,14 @@ setup: [mcp.md](mcp.md).
 - [ ] `make mcp-check` passes on the trial
 - [ ] Claude Desktop (or Claude Code) answers a question through the server
 
-## Step 4. Portfolio write-up (about 1 to 2 days)
+## Step 4. Portfolio write-up  ✓ written (2026-12-10)
 
-- Architecture and design decisions, what OSI adds, sample questions with results
-- Eval results: baseline vs tuned semantic layer, and what moved the score
-- Why a free LLM instead of Cortex, and what changes if Cortex is switched on
-- The MCP server: the same semantic views reached from Claude Desktop, and the managed-server upgrade path
-- Cost notes (how it stayed free), limitations, short demo GIF
-- Make the repo public
+MCP is left out of the write-up for now (mentioned once as built, not yet demoed).
+
+- [x] README rewritten as the project's front page: results, architecture, how to run, cost, lessons, next steps
+- [x] [Case study](case-study.md): problem, approach, evals and what moved the score, OSI lessons, limitations
+- [ ] Add screenshots: Slack answer and eval report ([docs/images](images/README.md))
+- [ ] Make the repo public
 
 ## Cost guardrails
 
