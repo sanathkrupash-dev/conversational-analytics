@@ -39,15 +39,20 @@ TITLES = [
     "VP Operations", "Head of IT", "Procurement Manager", "CFO", "Director of Sales",
     "IT Manager", "COO", "Purchasing Lead", "CTO", "Operations Manager",
 ]
-LEAD_SOURCES = {
-    "Inbound - Website": 0.28,
-    "Outbound - SDR": 0.22,
-    "Referral": 0.14,
-    "Event / Trade Show": 0.12,
-    "Partner": 0.10,
-    "Paid Search": 0.09,
-    "Webinar": 0.05,
+# Lead-source mix differs by outcome, so the funnel has a story to find:
+# referrals and partners convert and win more; paid search and webinars less.
+SOURCE_MIX = {
+    "Won": {"Inbound - Website": 0.22, "Outbound - SDR": 0.18, "Referral": 0.24,
+            "Event / Trade Show": 0.10, "Partner": 0.16, "Paid Search": 0.06, "Webinar": 0.04},
+    "Lost": {"Inbound - Website": 0.28, "Outbound - SDR": 0.26, "Referral": 0.08,
+             "Event / Trade Show": 0.14, "Partner": 0.06, "Paid Search": 0.12, "Webinar": 0.06},
+    "Open": {"Inbound - Website": 0.27, "Outbound - SDR": 0.22, "Referral": 0.14,
+             "Event / Trade Show": 0.12, "Partner": 0.10, "Paid Search": 0.09, "Webinar": 0.06},
+    "Unconverted": {"Inbound - Website": 0.30, "Outbound - SDR": 0.20, "Referral": 0.05,
+                    "Event / Trade Show": 0.13, "Partner": 0.04, "Paid Search": 0.18, "Webinar": 0.10},
 }
+# Product names as in the product table (the pipeline says "GTXPro").
+PRODUCT_FIX = {"GTXPro": "GTX Pro"}
 SECTORS = [
     "technology", "medical", "retail", "software", "entertainment",
     "telecommunications", "finance", "marketing", "services", "employment",
@@ -59,7 +64,7 @@ PROSPECT_WORDS = [
 ]
 PROSPECT_SUFFIX = ["Labs", "Systems", "Group", "Holdings", "Partners", "Works", "Dynamics", "Co"]
 
-COMPETITORS = ["Rivalis", "Northwind Tech", "Contoso Hardware", "Fabrikam", "Initech"]
+COMPETITORS = ["Rivalis", "Corvan Systems", "Helix Hardware", "Stratus Devices", "Ombra Tech"]
 OBJECTIONS = [
     "price is above their budget for this quarter",
     "worried about integration with their existing stack",
@@ -105,6 +110,10 @@ def contact(rng: random.Random) -> tuple[str, str]:
     return f"{rng.choice(FIRST_NAMES)} {rng.choice(LAST_NAMES)}", rng.choice(TITLES)
 
 
+def cap(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
 def note_text(rng: random.Random, stage: str, product: str, title: str, n: int, of: int) -> str:
     competitor = rng.choice(COMPETITORS)
     fill = lambda s: s.format(competitor=competitor, product=product, title=title)  # noqa: E731
@@ -114,10 +123,10 @@ def note_text(rng: random.Random, stage: str, product: str, title: str, n: int, 
     last = n == of
 
     if stage == "Prospecting":
-        return f"Intro call about {product}. {positive.capitalize()}. Next step: {step}."
+        return f"Intro call about {product}. {cap(positive)}. Next step: {step}."
     if stage == "Engaging" or not last:
         return (
-            f"Discovery call {n} on {product}. {positive.capitalize()}; "
+            f"Discovery call {n} on {product}. {cap(positive)}; "
             f"objection: {objection}. Next step: {step}."
         )
     if stage == "Won":
@@ -173,7 +182,7 @@ def main() -> None:
         leads.append({
             "lead_id": lead_id,
             "created_date": created.isoformat(),
-            "lead_source": weighted_choice(rng, LEAD_SOURCES),
+            "lead_source": weighted_choice(rng, SOURCE_MIX.get(stage, SOURCE_MIX["Open"])),
             "company_name": opp["account"],
             "sector": "",
             "contact_name": name,
@@ -198,7 +207,7 @@ def main() -> None:
                 "call_date": call_day.isoformat(),
                 "sales_agent": opp["sales_agent"],
                 "contact_name": name,
-                "note_text": note_text(rng, stage, opp["product"], title, n, n_notes),
+                "note_text": note_text(rng, stage, PRODUCT_FIX.get(opp["product"], opp["product"]), title, n, n_notes),
             })
 
     # 2) Unconverted leads: open, nurturing, disqualified. Mostly new-logo prospects.
@@ -210,7 +219,7 @@ def main() -> None:
         leads.append({
             "lead_id": f"L{len(pipeline) + j + 1:06d}",
             "created_date": (min_d + timedelta(days=rng.randint(-30, span))).isoformat(),
-            "lead_source": weighted_choice(rng, LEAD_SOURCES),
+            "lead_source": weighted_choice(rng, SOURCE_MIX["Unconverted"]),
             "company_name": company,
             "sector": rng.choice(SECTORS),
             "contact_name": name,

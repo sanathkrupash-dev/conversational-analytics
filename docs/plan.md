@@ -11,7 +11,7 @@ reproducible portfolio piece. Use case: any employee can ask sales questions in 
 - [x] Public GitHub repo with README, architecture diagram and `docs/`
 - [x] dbt Core project that runs locally on DuckDB (no accounts needed)
 - [x] Synthetic layer generator: leads that convert into Maven opportunities, and call notes
-- [ ] Download the Maven CRM dataset and run `make data && make build`
+- [x] Load the Maven CRM dataset and build on DuckDB (all 52 models, seeds and tests pass)
 - [ ] Create a free Slack workspace (see [setup-accounts.md](setup-accounts.md))
 - [ ] Snowflake trial: **wait** until step 2's models are done, so the 30-day clock is not wasted
 

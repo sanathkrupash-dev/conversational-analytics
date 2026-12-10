@@ -32,7 +32,7 @@ Details: [docs/architecture.md](docs/architecture.md) · Data model: [docs/data-
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Repo, data, dbt on DuckDB, accounts | In progress |
+| 1 | Repo, data, dbt on DuckDB, accounts | Data and dbt done; accounts next |
 | 2 | dbt marts, OSI metrics, Snowflake semantic views | Planned |
 | 3 | Cortex Analyst + Cortex Search behind a Slack bot | Planned |
 | 4 | Write-up and demo | Planned |
@@ -69,7 +69,8 @@ docs/                    plan, architecture, data model, account setup
 ## Data
 
 - **[Maven Analytics CRM Sales Opportunities](https://mavenanalytics.io/data-playground/crm-sales-opportunities)**: about 8,800 B2B opportunities across 85 accounts, 7 products and 35 sales agents.
-- **Synthetic layer** ([script](scripts/generate_synthetic.py)): leads that convert into those opportunities (plus unconverted ones), and 1 to 3 short call notes per deal, so there is a full funnel and free text to search. All names are made up.
+- Covers deals engaged October 2016 to closed December 2017: 4,238 won (about $10.0M), 2,473 lost, 2,089 still open; win rate 63%. Every one of the 85 accounts has at least one win, so all 85 count as new logos over the period.
+- **Synthetic layer** ([script](scripts/generate_synthetic.py)): 14,080 leads that convert into those opportunities (plus unconverted ones), and 17,207 short call notes (1 to 3 per deal), so there is a full funnel and free text to search. All names are made up.
 
 ## Cost
 
