@@ -6,13 +6,13 @@ reproducible portfolio piece. Use case: any employee can ask sales questions in 
 
 **Constraints:** zero spend. Free tiers and trials only, used for learning and testing.
 
-## Step 1. Repo, data and accounts (about 1 day)  ← in progress
+## Step 1. Repo, data and accounts (about 1 day)  ✓ done
 
-- [x] Public GitHub repo with README, architecture diagram and `docs/`
+- [x] GitHub repo (private while building, made public in step 4) with README, architecture diagram and `docs/`
 - [x] dbt Core project that runs locally on DuckDB (no accounts needed)
 - [x] Synthetic layer generator: leads that convert into Maven opportunities, and call notes
 - [x] Load the Maven CRM dataset and build on DuckDB (all 52 models, seeds and tests pass)
-- [ ] Create a free Slack workspace (see [setup-accounts.md](setup-accounts.md))
+- [x] Create a free Slack workspace (see [setup-accounts.md](setup-accounts.md))
 - [ ] Snowflake trial: **wait** until step 2's models are done, so the 30-day clock is not wasted
 
 ## Step 2. dbt models and the semantic layer (about 3 to 5 days)
@@ -33,6 +33,7 @@ reproducible portfolio piece. Use case: any employee can ask sales questions in 
 
 - Architecture and design decisions, what OSI adds, sample questions with results
 - Cost notes (how it stayed free), limitations, short demo GIF
+- Make the repo public
 
 ## Cost guardrails
 

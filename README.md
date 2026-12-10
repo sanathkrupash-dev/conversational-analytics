@@ -32,7 +32,7 @@ Details: [docs/architecture.md](docs/architecture.md) · Data model: [docs/data-
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Repo, data, dbt on DuckDB, accounts | Data and dbt done; accounts next |
+| 1 | Repo, data, dbt on DuckDB, accounts | Done |
 | 2 | dbt marts, OSI metrics, Snowflake semantic views | Planned |
 | 3 | Cortex Analyst + Cortex Search behind a Slack bot | Planned |
 | 4 | Write-up and demo | Planned |
