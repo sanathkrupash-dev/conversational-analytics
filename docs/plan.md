@@ -54,11 +54,25 @@ Stretch, if time allows:
 - Let the LLM query the semantic view directly (`SELECT ..., AGG(metric) FROM SV_SALES`) instead of the tables, and compare eval scores
 - Optional, only if a card is added later: score Cortex Analyst with the same evals (`--candidate cortex`)
 
+## Step 3b. MCP server for the semantic views  (built 2026-12-10)
+
+San asked for a Snowflake MCP before the write-up, so any MCP client can list and query the
+semantic views. **Decision:** a small custom server on the official MCP Python SDK, read-only
+`ANALYST` role, no Cortex. The Snowflake-managed MCP server is a Cortex feature (its semantic-view
+tool is Cortex Analyst), and the Snowflake-Labs open-source server is deprecated. Details and
+setup: [mcp.md](mcp.md).
+
+- [x] `mcp_server/`: list, describe and query semantic views (`SEMANTIC_VIEW()`), plus one read-only SELECT tool
+- [x] Offline tests through a real MCP client with a fake Snowflake (`make mcp-test`)
+- [ ] `make mcp-check` passes on the trial
+- [ ] Claude Desktop (or Claude Code) answers a question through the server
+
 ## Step 4. Portfolio write-up (about 1 to 2 days)
 
 - Architecture and design decisions, what OSI adds, sample questions with results
 - Eval results: baseline vs tuned semantic layer, and what moved the score
 - Why a free LLM instead of Cortex, and what changes if Cortex is switched on
+- The MCP server: the same semantic views reached from Claude Desktop, and the managed-server upgrade path
 - Cost notes (how it stayed free), limitations, short demo GIF
 - Make the repo public
 
@@ -78,6 +92,7 @@ Stretch, if time allows:
 - [dbt semantic view package](https://www.snowflake.com/en/engineering-blog/dbt-semantic-view-package/)
 - [Apache Ossie](https://github.com/apache/ossie)
 - [Querying semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/querying)
+- [Snowflake-managed MCP server](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp) and [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [Snowflake trial accounts](https://docs.snowflake.com/en/user-guide/admin-trial-account)
 - [Groq rate limits](https://console.groq.com/docs/rate-limits)
 - [Cortex Analyst verified query repository](https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository) (optional path)

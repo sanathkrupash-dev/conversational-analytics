@@ -1,5 +1,6 @@
 .PHONY: setup setup-step3 data deps build validate evals evals-freeze evals-demo test ask bot evals-llm \
-        sf-build sf-publish sf-diagnose sf-check sf-evals-golden docs clean
+        sf-build sf-publish sf-diagnose sf-check sf-evals-golden \
+        mcp-test mcp-check mcp-config mcp-install-desktop docs clean
 
 VENV := .venv
 BIN  := $(VENV)/bin
@@ -69,6 +70,18 @@ sf-check:         ## check both semantic views against the marts, and the read-o
 
 sf-evals-golden:  ## golden SQL on Snowflake must still score 100% (same data, same answers)
 	$(BIN)/python evals/run_evals.py score --candidate golden --target snowflake --min-accuracy 1.0
+
+mcp-test:         ## offline tests of the MCP server (fake Snowflake, no login)
+	$(BIN)/python -m unittest tests.test_mcp_server -v
+
+mcp-check:        ## start the MCP server like a client does and query both semantic views on Snowflake
+	$(BIN)/python scripts/check_mcp.py
+
+mcp-config:       ## print the settings for Claude Desktop, Claude Code and the MCP Inspector
+	@$(BIN)/python scripts/mcp_config.py
+
+mcp-install-desktop: ## add the MCP server to Claude Desktop's config (keeps other servers, saves a .bak)
+	$(BIN)/python scripts/mcp_config.py --install-desktop
 
 docs:             ## browse model docs + lineage at http://localhost:8080
 	$(DBT) docs generate --profiles-dir . && $(DBT) docs serve --profiles-dir .

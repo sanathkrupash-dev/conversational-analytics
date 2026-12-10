@@ -28,7 +28,7 @@ flowchart LR
     BOT <--> U((Employee))
 ```
 
-Details: [architecture](docs/architecture.md) · [data model](docs/data-model.md) · [semantic layer](docs/semantic-layer.md) · [free analyst](docs/analyst.md) · [evals](docs/evals.md)
+Details: [architecture](docs/architecture.md) · [data model](docs/data-model.md) · [semantic layer](docs/semantic-layer.md) · [free analyst](docs/analyst.md) · [evals](docs/evals.md) · [MCP server](docs/mcp.md)
 
 ## Status
 
@@ -37,6 +37,7 @@ Details: [architecture](docs/architecture.md) · [data model](docs/data-model.md
 | 1 | Repo, data, dbt on DuckDB, accounts | Done |
 | 2 | dbt marts, OSI metrics, semantic view definitions, automated evals | Done (local) |
 | 3 | Snowflake semantic views, free-LLM analyst + note search behind a Slack bot, evals on the LLM | Done: both semantic views verified on Snowflake, evals 26/29 baseline → 29/29 tuned, bot live in Slack |
+| 3b | MCP server so Claude Desktop / Claude Code can query the semantic views (no Cortex) | Built; [setup](docs/mcp.md) |
 | 4 | Write-up and demo | Planned |
 
 Full plan: [docs/plan.md](docs/plan.md)
@@ -67,6 +68,13 @@ make sf-build sf-publish sf-check             # Snowflake trial: build, publish 
 make bot TARGET=snowflake                     # Slack bot, Socket Mode, runs locally
 ```
 
+### MCP server for the semantic views ([setup](docs/mcp.md))
+
+```bash
+make mcp-check            # start the server like a client does, query both views on Snowflake
+make mcp-install-desktop  # add it to Claude Desktop (or `make mcp-config` for Claude Code)
+```
+
 ## Repo layout
 
 ```
@@ -85,9 +93,10 @@ scripts/validate_semantic_layer.py  local checks of the semantic layer
 scripts/check_snowflake.py  checks both semantic views on Snowflake
 analyst/                 free text-to-SQL + call-note search (stands in for Cortex)
 bot/                     Slack bot (Socket Mode) and app manifest
+mcp_server/              read-only MCP server for the semantic views (Claude Desktop, Claude Code)
 snowflake/               trial setup (guardrails, roles) and exploration SQL
 evals/                   golden questions, expected answers, scorer
-tests/                   offline tests with a fake LLM server
+tests/                   offline tests with a fake LLM server and a fake Snowflake
 docs/                    plan, architecture, data model, account setup
 ```
 
